@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import metric with context %}
+{% block title %}{{ t('nav_home') }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <div style="opacity:.85">{{ t('home_welcome') }}, {{ g.user.clinic_name }}</div>
+  <h1>{{ company_name }}</h1>
+  <p>{{ info.history }}</p>
+</section>
+<div class="grid g3" style="margin-bottom:1rem">
+  {{ metric('pending', t('Pending'), money(s.status.Pending.cents), s.status.Pending.count ~ ' ' ~ t('records')) }}
+  {{ metric('outstanding', t('Outstanding'), money(s.status.Outstanding.cents), s.status.Outstanding.count ~ ' ' ~ t('records')) }}
+  {{ metric('paid', t('Paid'), money(s.status.Paid.cents), s.status.Paid.count ~ ' ' ~ t('records')) }}
+</div>
+{% if s.aging %}<div class="warn">⚠ {{ t('overdue_hint') }} <strong>({{ s.aging }})</strong> <a href="{{ url_for('clinic.documents') }}">{{ t('nav_docs') }} →</a></div>{% endif %}
+<div class="grid g2" style="margin-bottom:1rem">
+  <div class="card"><h2>{{ t('hotline') }}</h2><p style="font-size:1.4rem;font-weight:700;margin:0">{{ info.hotline }}</p><p class="muted">{{ t('headquarters') }}: {{ info.address }}</p>
+    <h3>{{ t('services') }}</h3><p>{{ info.services }}</p></div>
+  <div class="card"><h2>{{ t('policy_wording') }}</h2><p>{{ info.policy }}</p></div>
+</div>
+<div class="card"><h2>{{ t('partner_clinics') }}</h2>
+  <div class="partners">{% for p in partners %}<div class="partner"><div class="logo">{{ p.clinic_name[:2]|upper }}</div><div><strong>{{ p.clinic_name }}</strong><div class="muted">{{ p.city_province }}</div></div></div>{% endfor %}</div></div>
+{% endblock %}

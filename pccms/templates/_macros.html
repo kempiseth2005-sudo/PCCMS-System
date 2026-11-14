@@ -1,0 +1,37 @@
+{% macro pill(s) %}<span class="pill {{ s }}">{{ t(s) }}</span>{% endmacro %}
+
+{% macro field(name, label_key, f, errs, type='text', required=True, attrs='', hint='') %}
+<div class="field {{ 'err' if errs.get(name) }}">
+  <label for="{{ name }}" class="{{ 'req' if required }}">{{ t(label_key) }}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ f.get(name, '') or '' }}" {{ 'required' if required }} {{ attrs|safe }}>
+  {% if hint %}<div class="hint">{{ hint }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro pager(pg, endpoint, args) %}
+{% if pg.pages > 1 %}
+<div class="pager">
+  {% set a = args.to_dict() if args.to_dict is defined else args %}
+  {% if pg.page > 1 %}<a class="btn sm" href="{{ url_for(endpoint, **dict(a, page=pg.page-1)) }}">‹ {{ t('prev') }}</a>{% endif %}
+  <span class="muted">{{ t('page') }} {{ pg.page }} {{ t('of') }} {{ pg.pages }} · {{ pg.total }}</span>
+  {% if pg.page < pg.pages %}<a class="btn sm" href="{{ url_for(endpoint, **dict(a, page=pg.page+1)) }}">{{ t('next') }} ›</a>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro metric(cls, label, value, sub='') %}
+<div class="card metric {{ cls }}"><div class="label">{{ label }}</div><div class="value mono">{{ value }}</div><div class="sub">{{ sub }}</div></div>
+{% endmacro %}
+
+{% macro chart(kind, data, title='') %}
+<div data-chart="{{ kind }}" data-json='{{ data|tojson }}' data-title="{{ title }}"
+     data-labels='{{ {"Pending": t("Pending"), "Outstanding": t("Outstanding"), "Paid": t("Paid"), "none": t("none"), "total": t("total")}|tojson }}'></div>
+{% endmacro %}
+
+{% macro tracking_dialog() %}
+<dialog id="tracking-dialog" data-labels='{{ {"Pending": t("Pending"), "Outstanding": t("Outstanding"), "Paid": t("Paid"), "pending": t("track_pending"), "outstanding": t("track_outstanding"), "paid": t("track_paid"), "created": t("created"), "edited": t("last_edited"), "sent": t("sent_docs_on"), "paidOn": t("paid_on")}|tojson }}'>
+  <h2>{{ t('tracking') }}</h2><p id="tr-title" class="muted"></p>
+  <ul class="timeline" id="tr-list"></ul>
+  <div class="right"><button type="button" class="btn" data-close>{{ t('close') }}</button></div>
+</dialog>
+{% endmacro %}

@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Instance folder (SQLite database, local session files, uploads)
+instance/
+.pytest_cache/
+.coverage
+htmlcov/
+*.log

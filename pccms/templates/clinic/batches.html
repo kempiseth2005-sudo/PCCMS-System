@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager with context %}
+{% block title %}{{ t('nav_batches') }}{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>{{ t('nav_batches') }}</h1></div>
+<div class="tablewrap"><table>
+  <thead><tr><th>{{ t('batch_no') }}</th><th>{{ t('batch_type') }}</th><th class="num">{{ t('records') }}</th><th class="num">{{ t('total') }}</th><th>{{ t('signed_by') }}</th><th>{{ t('date') }}</th><th></th></tr></thead>
+  <tbody>{% for b in rows %}<tr><td><strong>{{ b.batch_no }}</strong></td><td>{{ t(b.batch_type) }}</td><td class="num">{{ b.claim_count }}</td><td class="num">{{ money(b.total_cents) }}</td><td>{{ b.signed_by }}</td><td class="nowrap">{{ fdatetime(b.created_at) }}</td>
+    <td><a class="btn sm" target="_blank" href="{{ url_for('clinic.slip', batch_id=b.id) }}">{{ t('reprint') }}</a></td></tr>
+  {% else %}<tr><td colspan="7" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(pg, 'clinic.batches', request.args) }}
+{% endblock %}

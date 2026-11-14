@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import metric, chart with context %}
+{% block title %}{{ t('nav_analysis') }}{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>{{ t('nav_analysis') }}</h1>
+  <form class="filters" method="get" style="margin:0"><div><label>{{ t('year') }}</label><select name="year" onchange="this.form.submit()"><option value="">{{ t('all') }}</option>{% for y in d.years %}<option {{ 'selected' if year == y }}>{{ y }}</option>{% endfor %}</select></div></form></div>
+<div class="grid g4" style="margin-bottom:1rem">
+  {{ metric('', t('total_claims'), d.total_count, money(d.total_cents)) }}
+  {{ metric('pending', t('Pending'), money(d.status.Pending.cents), d.status.Pending.count ~ ' ' ~ t('records')) }}
+  {{ metric('outstanding', t('Outstanding'), money(d.status.Outstanding.cents), d.status.Outstanding.count ~ ' ' ~ t('records')) }}
+  {{ metric('paid', t('Paid'), money(d.status.Paid.cents), d.status.Paid.count ~ ' ' ~ t('records')) }}
+</div>
+<div class="grid g3" style="margin-bottom:1rem">
+  {{ metric('', t('avg_claim'), money(d.avg_cents)) }}
+  {{ metric('', t('avg_settle'), (d.avg_settle_days ~ ' ' ~ t('days')) if d.avg_settle_days is not none else '—') }}
+  {{ metric('', t('aging'), d.aging, t('overdue_hint')) }}
+</div>
+<div class="grid g2" style="margin-bottom:1rem">
+  <div class="card"><h2>{{ t('monthly_amount') }}</h2>{{ chart('grouped', d.monthly, t('monthly_amount')) }}</div>
+  <div class="card"><h2>{{ t('by_claim_code') }}</h2>{{ chart('donut', d.by_type, t('by_claim_code')) }}</div>
+  <div class="card"><h2>{{ t('by_insured') }}</h2>{{ chart('hbars', d.by_insured, t('by_insured')) }}</div>
+  <div class="card"><h2>{{ t('top_diagnosis') }}</h2>{{ chart('hbars', d.by_diagnosis, t('top_diagnosis')) }}</div>
+  <div class="card"><h2>{{ t('by_gender') }}</h2>{{ chart('donut', d.by_gender, t('by_gender')) }}</div>
+</div>
+{% endblock %}

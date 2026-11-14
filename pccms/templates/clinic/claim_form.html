@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block title %}{{ t('edit_record') if edit else t('new_record') }}{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>{{ t('edit_record') if edit else t('new_record') }}{% if edit %} <span class="muted">{{ claim.claim_no }}</span>{% endif %}</h1></div>
+<form method="post" enctype="multipart/form-data" novalidate class="form-sec">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h3>{{ t('claim_details') }}</h3>
+  <div class="body">
+    <div class="field {{ 'err' if errs.insured_name }}"><label class="req" for="insured_name">{{ t('insured_name') }}</label>
+      <input id="insured_name" name="insured_name" list="insured-list" value="{{ f.get('insured_name','') }}" placeholder="{{ t('select_or_type') }}" required>
+      <datalist id="insured-list">{% for i in INSURED_COMPANIES %}<option value="{{ i }}">{% endfor %}</datalist></div>
+    {{ field('patient_name','patient_name',f,errs) }}
+    {{ field('age','age',f,errs,type='number',attrs='min="0" max="130"') }}
+    <div class="field {{ 'err' if errs.gender }}"><label class="req" for="gender">{{ t('sex') }}</label><select id="gender" name="gender" required>
+      <option value="">—</option>{% for g_ in ('Female','Male') %}<option value="{{ g_ }}" {{ 'selected' if f.get('gender') == g_ }}>{{ t(g_) }}</option>{% endfor %}</select></div>
+    {{ field('diagnosis','diagnosis',f,errs) }}
+    <div class="field {{ 'err' if errs.claim_type }}"><label class="req" for="claim_type">{{ t('claim_code') }}</label>
+      <input id="claim_type" name="claim_type" list="type-list" value="{{ f.get('claim_type','') }}" placeholder="{{ t('select_or_type') }}" required>
+      <datalist id="type-list">{% for c in CLAIM_TYPES %}<option value="{{ c }}">{% endfor %}</datalist></div>
+    {{ field('contact_number','contact_number',f,errs,type='tel') }}
+    {{ field('amount','amount',f,errs,attrs='inputmode="decimal" placeholder="0.00"') }}
+    {{ field('admit_date','admit_date',f,errs,type='date') }}
+    {{ field('discharge_date','discharge_date',f,errs,type='date',required=False) }}
+    <div class="field full"><label for="remark">{{ t('remark') }}</label><textarea id="remark" name="remark" rows="2" maxlength="1000">{{ f.get('remark') or '' }}</textarea></div>
+    <div class="field full"><label for="files">{{ t('files') }}</label><input id="files" type="file" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"><div class="hint">{{ t('upload_hint') }}</div>
+      {% for fl in files %}<div class="hint">📎 {{ fl.original_name }}</div>{% endfor %}</div>
+  </div>
+  <div style="padding:0 1rem 1rem"><a class="btn" href="{{ url_for('clinic.patients') }}">{{ t('cancel') }}</a> <button class="btn primary">{{ t('save') if edit else t('save') }}</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager, pill with context %}
+{% block title %}{{ t('patient_info') }}{% endblock %}
+{% block content %}
+{% set qs = request.query_string.decode() %}
+<div class="pagehead"><div><h1>{{ t('patient_info') }}</h1><div class="muted">{{ pg.total }} {{ t('records') }} · {{ t('total') }} {{ money(total_cents) }}</div></div>
+  <div><a class="btn" target="_blank" href="{{ url_for('officer.patients_print') }}?{{ qs }}">🖨 {{ t('print_list') }}</a> <a class="btn" href="{{ url_for('officer.patients_csv') }}?{{ qs }}">⬇ {{ t('export_csv') }}</a></div></div>
+<form class="filters" method="get">
+  <div class="grow"><label>{{ t('search') }}</label><input name="s" value="{{ args.get('s','') }}" placeholder="{{ t('search_patient') }}"></div>
+  <div><label>{{ t('clinic') }}</label><select name="clinic"><option value="">{{ t('all') }}</option>{% for c in clinics %}<option value="{{ c.id }}" {{ 'selected' if args.get('clinic') == c.id|string }}>{{ c.clinic_name }}</option>{% endfor %}</select></div>
+  <div><label>{{ t('status') }}</label><select name="status"><option value="">{{ t('all') }}</option>{% for s in STATUSES %}<option value="{{ s }}" {{ 'selected' if args.get('status') == s }}>{{ t(s) }}</option>{% endfor %}</select></div>
+  <div><label>{{ t('claim_code') }}</label><select name="type"><option value="">{{ t('all') }}</option>{% for s in CLAIM_TYPES %}<option {{ 'selected' if args.get('type') == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div><label>{{ t('from') }}</label><input type="date" name="from" value="{{ args.get('from','') }}"></div>
+  <div><label>{{ t('to') }}</label><input type="date" name="to" value="{{ args.get('to','') }}"></div>
+  <button class="btn primary">{{ t('filter') }}</button><a class="btn" href="{{ url_for('officer.patients') }}">{{ t('reset') }}</a>
+</form>
+<div class="tablewrap"><table>
+  <thead><tr><th>{{ t('claim_no') }}</th><th>{{ t('clinic') }}</th><th>{{ t('insured_name') }}</th><th>{{ t('patient_name') }}</th><th>{{ t('sex') }}/{{ t('age') }}</th><th>{{ t('diagnosis') }}</th><th>{{ t('claim_code') }}</th><th>{{ t('admit_date') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('status') }}</th><th>{{ t('files') }}</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td class="nowrap"><a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ r.claim_no }}</a></td><td>{{ r.clinic_name }}</td><td>{{ r.insured_name }}</td><td>{{ r.patient_name }}</td>
+    <td>{{ t(r.gender) }}, {{ r.age }}</td><td>{{ r.diagnosis }}</td><td>{{ r.claim_type }}</td><td class="nowrap">{{ fdate(r.admit_date) }}</td><td class="num">{{ money(r.amount_cents) }}</td><td>{{ pill(r.status) }}</td>
+    <td>{% if r.n_files %}<a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">📎 {{ r.n_files }}</a>{% else %}—{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="11" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(pg, 'officer.patients', args) }}
+{% endblock %}
