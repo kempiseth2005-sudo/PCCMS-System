@@ -279,3 +279,7 @@ body.admin .split-main>.g3{grid-template-columns:repeat(auto-fit,minmax(min(240p
 body.admin .split-main>.g2 .card{display:flex;flex-direction:column}
 body.admin .split-main>.g2 .chart{margin-block:auto}
 body.admin .split-main .tablewrap th,body.admin .split-main .tablewrap td{padding:.5rem .45rem}
+
+/* body is a flex container (login centring in app.css): make the shell fill it, even on short pages */
+body.admin .app{width:100%;flex:1 1 auto}
+body.admin .footer{margin-top:auto}

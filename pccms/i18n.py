@@ -139,6 +139,7 @@ S = {
  "nav_group_work": ("Work", "ការងារ"), "nav_group_partners": ("Partners", "ដៃគូ"), "nav_group_system": ("System", "ប្រព័ន្ធ"),
  "toggle_menu": ("Menu", "ម៉ឺនុយ"), "collapse_menu": ("Collapse menu", "បង្រួមម៉ឺនុយ"),
  "switch_language": ("Switch language", "ប្តូរភាសា"), "toggle_theme": ("Switch light / dark mode", "ប្តូររវាងរបៀបភ្លឺ / ងងឹត"),
+ "nav_group_finance": ("Finance", "ហិរញ្ញវត្ថុ"),
  "needs_attention": ("Needs attention", "ត្រូវការការយកចិត្តទុកដាក់"),
  "att_overdue_review": ("Claims waiting over 14 days", "ការទាមទាររង់ចាំលើស ១៤ ថ្ងៃ"),
  "att_info_required": ("Waiting for clinic info", "កំពុងរង់ចាំព័ត៌មានពីគ្លីនិក"),
