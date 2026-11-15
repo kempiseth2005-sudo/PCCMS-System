@@ -3,7 +3,7 @@
 <title>{{ b.batch_no }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}"></head>
 <body style="padding:1rem;background:#eef1f5">
-<div class="no-print" style="max-width:900px;margin:0 auto 1rem"><button class="btn primary" data-print>🖨 {{ t('print') }}</button> <a class="btn" href="{{ url_for('clinic.batches') }}">{{ t('nav_batches') }}</a></div>
+<div class="no-print" style="max-width:900px;margin:0 auto 1rem"><button class="btn primary" data-print>🖨 {{ t('print') }}</button> <a class="btn" href="{{ url_for('officer.payment_queue') if g.user.role == 'claims_officer' else url_for('clinic.batches') }}">{{ t('back') }}</a></div>
 <div class="doc">
   <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start">
     <div><strong style="font-size:1.1rem">{{ clinic.clinic_name }}</strong><br>{{ clinic.address }}, {{ clinic.city_province }}<br>{{ t('clinic_id') }}: {{ clinic.clinic_code }} · {{ t('license') }}: {{ clinic.license_no }}</div>

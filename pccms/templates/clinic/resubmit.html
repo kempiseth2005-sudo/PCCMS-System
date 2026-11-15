@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill with context %}
+{% block title %}{{ t('resubmit_title') }} · {{ c.claim_no }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ t('resubmit_title') }} {{ pill(c.status) }}</h1><div class="muted">{{ c.claim_no }} · {{ c.patient_name }}</div></div>
+  <div><a class="btn" href="{{ url_for('common.claim_detail', claim_id=c.id) }}">{{ t('back') }}</a></div></div>
+{% if info %}<div class="warn"><strong>{{ t('info_requested_by') }}:</strong> {{ info.reason }} <span class="muted">({{ fdatetime(info.decided_at) }}{% if info.username %} · {{ info.username }}{% endif %})</span></div>{% endif %}
+<div class="note">{{ t('resubmit_help') }}</div>
+<div class="grid g2">
+  <div class="card"><h2>{{ t('files') }}</h2>
+    {% for f in files %}<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--border);{{ 'opacity:.55' if f.superseded_at }}">
+      <span>📎 {{ f.original_name }} <span class="muted">({{ t(f.doc_type) }}{% if f.superseded_at %} · {{ t('replaced') }}{% endif %})</span></span>
+      <a class="btn sm" href="{{ url_for('common.download_file', file_id=f.id) }}">{{ t('download') }}</a></div>
+    {% else %}<div class="muted">{{ t('no_files') }}</div>{% endfor %}</div>
+  <form class="form-sec" method="post" enctype="multipart/form-data" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h3>{{ t('resubmit') }}</h3>
+    <div class="body">
+      {% for d in doc_types %}<div class="field full"><label for="files_{{ loop.index0 }}">{{ t('files') }} — {{ t(d) }}</label>
+        <input id="files_{{ loop.index0 }}" type="file" name="files_{{ loop.index0 }}" multiple accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx">
+        <div class="hint">{{ t('upload_hint') }}</div></div>{% endfor %}
+      <div class="field full"><label for="note">{{ t('note') }}</label><textarea id="note" name="note" rows="3" maxlength="1000"></textarea></div>
+    </div>
+    <div style="padding:0 1rem 1rem"><button class="btn primary">{{ t('resubmit') }}</button></div>
+  </form>
+</div>
+{% endblock %}

@@ -6,9 +6,9 @@
   <form class="filters" method="get" style="margin:0"><div><label>{{ t('year') }}</label><select name="year" onchange="this.form.submit()"><option value="">{{ t('all') }}</option>{% for y in d.years %}<option {{ 'selected' if year == y }}>{{ y }}</option>{% endfor %}</select></div></form></div>
 <div class="grid g4" style="margin-bottom:1rem">
   {{ metric('', t('total_claims'), d.total_count, money(d.total_cents)) }}
-  {{ metric('pending', t('Pending'), money(d.status.Pending.cents), d.status.Pending.count ~ ' ' ~ t('records')) }}
-  {{ metric('outstanding', t('Outstanding'), money(d.status.Outstanding.cents), d.status.Outstanding.count ~ ' ' ~ t('records')) }}
-  {{ metric('paid', t('Paid'), money(d.status.Paid.cents), d.status.Paid.count ~ ' ' ~ t('records')) }}
+  {{ metric('review', t('in_review'), money(d.groups.in_review.cents), d.groups.in_review.count ~ ' ' ~ t('records')) }}
+  {{ metric('approved', t('Approved'), money(d.groups.approved.cents), d.groups.approved.count ~ ' ' ~ t('records')) }}
+  {{ metric('paid', t('Paid'), money(d.groups.paid.cents), d.groups.paid.count ~ ' ' ~ t('records')) }}
 </div>
 <div class="grid g3" style="margin-bottom:1rem">
   {{ metric('', t('avg_claim'), money(d.avg_cents)) }}

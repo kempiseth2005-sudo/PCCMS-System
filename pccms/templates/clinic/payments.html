@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ t('clinic_payments_title') }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ t('clinic_payments_title') }}</h1><div class="muted">{{ t('clinic_payments_help') }}</div></div></div>
+<div class="grid g2" style="margin-bottom:1rem">
+  <div class="card metric reserve"><div class="label">{{ t('total') }}</div><div class="value mono">{{ money(total_cents) }}</div><div class="sub">{{ t('clinic_payments_title') }}</div></div>
+  <div class="card metric paid"><div class="label">{{ t('records') }}</div><div class="value mono">{{ rows|length }}</div><div class="sub">&nbsp;</div></div>
+</div>
+<div class="tablewrap"><table>
+  <thead><tr><th>{{ t('payment_date') }}</th><th>{{ t('claim_no') }}</th><th>{{ t('patient_name') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('reference') }}</th><th>{{ t('recorded_by') }}</th><th>{{ t('time') }}</th></tr></thead>
+  <tbody>{% for p in rows %}<tr>
+    <td class="nowrap">{{ fdate(p.payment_date) }}</td><td><a href="{{ url_for('common.claim_detail', claim_id=p.claim_id) }}">{{ p.claim_no }}</a></td><td>{{ p.patient_name }}</td>
+    <td class="num">{{ money(p.amount_cents) }}</td><td>{{ p.reference or '—' }}</td><td>{{ p.recorder or '—' }}</td><td class="nowrap">{{ fdatetime(p.created_at) }}</td>
+  </tr>{% else %}<tr><td colspan="7" class="empty">{{ t('payments_none') }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

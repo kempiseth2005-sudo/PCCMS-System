@@ -7,10 +7,11 @@
   <h1>{{ company_name }}</h1>
   <p>{{ info.history }}</p>
 </section>
-<div class="grid g3" style="margin-bottom:1rem">
-  {{ metric('pending', t('Pending'), money(s.status.Pending.cents), s.status.Pending.count ~ ' ' ~ t('records')) }}
-  {{ metric('outstanding', t('Outstanding'), money(s.status.Outstanding.cents), s.status.Outstanding.count ~ ' ' ~ t('records')) }}
-  {{ metric('paid', t('Paid'), money(s.status.Paid.cents), s.status.Paid.count ~ ' ' ~ t('records')) }}
+<div class="grid g4" style="margin-bottom:1rem">
+  {{ metric('draft', t('Draft'), money(s.groups.draft.cents), s.groups.draft.count ~ ' ' ~ t('records')) }}
+  {{ metric('review', t('in_review'), money(s.groups.in_review.cents), s.groups.in_review.count ~ ' ' ~ t('records')) }}
+  {{ metric('approved', t('Approved'), money(s.groups.approved.cents), s.groups.approved.count ~ ' ' ~ t('records')) }}
+  {{ metric('paid', t('Paid'), money(s.groups.paid.cents), s.groups.paid.count ~ ' ' ~ t('records')) }}
 </div>
 {% if s.aging %}<div class="warn">⚠ {{ t('overdue_hint') }} <strong>({{ s.aging }})</strong> <a href="{{ url_for('clinic.documents') }}">{{ t('nav_docs') }} →</a></div>{% endif %}
 <div class="grid g2" style="margin-bottom:1rem">

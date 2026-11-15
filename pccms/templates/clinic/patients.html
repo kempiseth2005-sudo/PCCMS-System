@@ -12,7 +12,8 @@
   <thead><tr><th>{{ t('actions') }}</th><th>{{ t('insured_name') }}</th><th>{{ t('patient_name') }}</th><th>{{ t('sex') }}</th><th>{{ t('age') }}</th><th>{{ t('diagnosis') }}</th><th>{{ t('admit_date') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('status') }}</th></tr></thead>
   <tbody>{% for r in rows %}<tr>
     <td><div class="menu"><button class="dots" data-menu aria-label="{{ t('actions') }}">⋯</button><div class="menu-pop" style="right:auto;left:0">
-      {% if r.status == 'Pending' %}<a href="{{ url_for('clinic.claim_edit', claim_id=r.id) }}">{{ t('edit') }}</a>{% endif %}
+      {% if r.status == 'Draft' %}<a href="{{ url_for('clinic.claim_edit', claim_id=r.id) }}">{{ t('edit') }}</a>{% endif %}
+      {% if r.status == 'Info Required' %}<a href="{{ url_for('clinic.claim_resubmit', claim_id=r.id) }}">{{ t('resubmit') }}</a>{% endif %}
       <a href="#" data-tracking="{{ url_for('common.tracking_json', claim_id=r.id) }}">{{ t('tracking') }}</a>
       <a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ t('view') }}</a></div></div></td>
     <td>{{ r.insured_name }}</td><td><a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ r.patient_name }}</a><div class="muted" style="font-size:.78rem">{{ r.claim_no }}</div></td>

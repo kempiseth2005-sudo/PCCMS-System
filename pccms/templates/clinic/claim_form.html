@@ -24,7 +24,8 @@
     {{ field('discharge_date','discharge_date',f,errs,type='date',required=False) }}
     <div class="field full"><label for="remark">{{ t('remark') }}</label><textarea id="remark" name="remark" rows="2" maxlength="1000">{{ f.get('remark') or '' }}</textarea></div>
     <div class="field full"><label for="files">{{ t('files') }}</label><input id="files" type="file" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"><div class="hint">{{ t('upload_hint') }}</div>
-      {% for fl in files %}<div class="hint">📎 {{ fl.original_name }}</div>{% endfor %}</div>
+      <div class="hint">{{ t('doc_type') }}: <select name="doc_type" style="display:inline-block;width:auto;padding:.15rem .4rem">{% for d in doc_types %}<option value="{{ d }}" {{ 'selected' if f.get('doc_type') == d }}>{{ t(d) }}</option>{% endfor %}</select></div>
+      {% for fl in files %}<div class="hint">📎 {{ fl.original_name }} <span class="muted">({{ t(fl.doc_type) }})</span></div>{% endfor %}</div>
   </div>
   <div style="padding:0 1rem 1rem"><a class="btn" href="{{ url_for('clinic.patients') }}">{{ t('cancel') }}</a> <button class="btn primary">{{ t('save') if edit else t('save') }}</button></div>
 </form>
