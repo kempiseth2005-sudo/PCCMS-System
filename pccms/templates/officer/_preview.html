@@ -1,0 +1,17 @@
+{# Fragment loaded into the queue side panel. Everything is escaped by Jinja. #}
+{% from "_macros.html" import pill, age with context %}
+<div class="pv-h"><div><div class="pv-no mono">{{ c.claim_no }}</div><div class="muted">{{ c.clinic_name }}</div></div>{{ pill(c.status) }}</div>
+<dl class="pv-list">
+  <div><dt>{{ t('patient_name') }}</dt><dd>{{ c.patient_name }}</dd></div>
+  <div><dt>{{ t('insured_name') }}</dt><dd>{{ c.insured_name }}</dd></div>
+  <div><dt>{{ t('admit_date') }}</dt><dd>{{ fdate(c.admit_date) }}</dd></div>
+  <div><dt>{{ t('amount') }}</dt><dd class="mono">{{ money(c.amount_cents) }}</dd></div>
+  {% if c.approved_cents is not none %}<div><dt>{{ t('approved_amount') }}</dt><dd class="mono">{{ money(c.approved_cents) }}</dd></div>
+  <div><dt>{{ t('remaining') }}</dt><dd class="mono"><strong>{{ money(payable - c.paid_cents) }}</strong></dd></div>{% endif %}
+  <div><dt>{{ t('files') }}</dt><dd>{% if c.n_files %}{{ c.n_files }}{% else %}<span class="pill Rejected">{{ t('no_files') }}</span>{% endif %}</dd></div>
+  {% if c.waiting_days is not none %}<div><dt>{{ t('waiting') }}</dt><dd>{{ age(c.waiting_days, 30 if c.status == 'Approved' else 14) }}</dd></div>{% endif %}
+</dl>
+<div class="pv-actions">
+  <a class="btn primary" href="{{ url_for('officer.claim_review', claim_id=c.id) }}">{{ t('review_btn') if c.status in ('Submitted','Under Review','Info Required') else t('view') }}</a>
+  <a class="btn" href="{{ url_for('common.claim_detail', claim_id=c.id) }}">{{ t('open_claim') }}</a>
+</div>

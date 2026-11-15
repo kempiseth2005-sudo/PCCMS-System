@@ -10,15 +10,19 @@
     {% for s in review_statuses %}<option value="{{ s }}" {{ 'selected' if args.get('status') == s }}>{{ t(s) }}</option>{% endfor %}</select></div>
   <button class="btn primary">{{ t('filter') }}</button><a class="btn" href="{{ url_for('officer.review_queue') }}">{{ t('reset') }}</a>
 </form>
+<div class="split"><div class="split-main">
 <div class="tablewrap"><table>
-  <thead><tr><th>{{ t('claim_no') }}</th><th>{{ t('clinic') }}</th><th>{{ t('insured_name') }}</th><th>{{ t('patient_name') }}</th><th>{{ t('admit_date') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('files') }}</th><th>{{ t('waiting') }}</th><th>{{ t('status') }}</th><th>{{ t('actions') }}</th></tr></thead>
-  <tbody>{% for r in rows %}<tr>
-    <td class="nowrap"><a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ r.claim_no }}</a></td><td>{{ r.clinic_name }}</td><td>{{ r.insured_name }}</td><td>{{ r.patient_name }}</td>
-    <td class="nowrap">{{ fdate(r.admit_date) }}</td><td class="num">{{ money(r.amount_cents) }}</td>
+  <thead><tr><th>{{ t('claim_no') }}</th><th>{{ t('clinic') }}</th><th>{{ t('patient_name') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('files') }}</th><th>{{ t('waiting') }}</th><th>{{ t('status') }}</th><th>{{ t('actions') }}</th></tr></thead>
+  <tbody>{% for r in rows %}<tr data-preview="{{ url_for('officer.claim_preview', claim_id=r.id) }}">
+    <td class="nowrap"><a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ r.claim_no }}</a></td><td>{{ r.clinic_name }}</td><td>{{ r.patient_name }}</td>
+    <td class="num">{{ money(r.amount_cents) }}</td>
     <td>{% if r.n_files %}📎 {{ r.n_files }}{% else %}<span class="pill Rejected">{{ t('no_files') }}</span>{% endif %}</td>
-    <td class="nowrap">{{ age(r.waiting_days, 14) }}{% if (r.waiting_days or 0) > 14 %} <span class="pill Info-Required">{{ t('overdue') }}</span>{% endif %}</td>
+    <td class="nowrap">{{ age(r.waiting_days, 14) }}</td>
     <td>{{ pill(r.status) }}</td>
     <td><a class="btn sm primary" href="{{ url_for('officer.claim_review', claim_id=r.id) }}">{{ t('review_btn') }}</a></td>
-  </tr>{% else %}<tr><td colspan="10" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
+  </tr>{% else %}<tr><td colspan="8" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
 {{ pager(pg, 'officer.review_queue', args) }}
+</div>
+<aside class="split-aside" id="preview" aria-live="polite"><div class="panel"><header class="panel-h"><h2>{{ t('claim_summary') }}</h2></header><div class="panel-b" id="preview-body"><p class="muted">{{ t('preview_empty') }}</p></div></div></aside>
+</div>
 {% endblock %}

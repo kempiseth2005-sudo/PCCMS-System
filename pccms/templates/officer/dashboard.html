@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import metric, chart, pill with context %}
+{% from "_macros.html" import metric, chart, pill, age with context %}
 {% block title %}{{ t('dash_title') }}{% endblock %}
 {% block content %}
 <div class="pagehead">
@@ -25,26 +25,55 @@
   {{ metric('', t('avg_settle'), (d.avg_settle_days ~ ' ' ~ t('days')) if d.avg_settle_days is not none else '—', t('awaiting_review') ~ ': ' ~ d.groups.awaiting_review.count) }}
 </div>
 
-<div class="grid g2" style="margin-bottom:1rem">
-  <div class="card"><h2>{{ t('monthly_amount') }}</h2>{{ chart('grouped', d.monthly, t('monthly_amount')) }}</div>
-  <div class="card"><h2>{{ t('by_claim_code') }}</h2>{{ chart('donut', d.by_type, t('by_claim_code')) }}</div>
-</div>
-<div class="grid g3" style="margin-bottom:1rem">
-  <div class="card"><h2>{{ t('by_insured') }}</h2>{{ chart('hbars', d.by_insured, t('by_insured')) }}</div>
-  <div class="card"><h2>{{ t('by_location') }}</h2>{{ chart('hbars', d.by_location, t('by_location')) }}</div>
-  <div class="card"><h2>{{ t('top_diagnosis') }}</h2>{{ chart('hbars', d.by_diagnosis, t('top_diagnosis')) }}</div>
+<div class="split">
+<div class="split-main">
+  <div class="grid g2">
+    <div class="card"><h2>{{ t('monthly_amount') }}</h2>{{ chart('grouped', d.monthly, t('monthly_amount')) }}</div>
+    <div class="card"><h2>{{ t('by_claim_code') }}</h2>{{ chart('donut', d.by_type, t('by_claim_code')) }}</div>
+  </div>
+
+  <section class="panel">
+    <header class="panel-h"><h2>{{ t('oldest_waiting') }}</h2><a href="{{ url_for('officer.review_queue') }}">{{ t('open_queue') }}</a></header>
+    <div class="tablewrap bare"><table>
+      <thead><tr><th>{{ t('claim_no') }}</th><th>{{ t('clinic') }}</th><th>{{ t('patient_name') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('waiting') }}</th><th>{{ t('status') }}</th></tr></thead>
+      <tbody>{% for r in oldest %}<tr data-preview="{{ url_for('officer.claim_preview', claim_id=r.id) }}">
+        <td class="nowrap"><a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ r.claim_no }}</a></td><td>{{ r.clinic_name }}</td><td>{{ r.patient_name }}</td>
+        <td class="num">{{ money(r.amount_cents) }}</td><td class="nowrap">{{ age(r.waiting_days, 14) }}</td><td>{{ pill(r.status) }}</td></tr>
+      {% else %}<tr><td colspan="6" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+
+  <div class="grid g3">
+    <div class="card"><h2>{{ t('by_insured') }}</h2>{{ chart('hbars', d.by_insured, t('by_insured')) }}</div>
+    <div class="card"><h2>{{ t('by_location') }}</h2>{{ chart('hbars', d.by_location, t('by_location')) }}</div>
+    <div class="card"><h2>{{ t('top_diagnosis') }}</h2>{{ chart('hbars', d.by_diagnosis, t('top_diagnosis')) }}</div>
+  </div>
+
+  <section class="panel">
+    <header class="panel-h"><h2>{{ t('clinic_stats') }}</h2><a href="{{ url_for('officer.patients') }}">{{ t('all_records') }}</a></header>
+    <div class="tablewrap bare"><table>
+      <thead><tr><th>{{ t('clinic_id') }}</th><th>{{ t('clinic') }}</th><th>{{ t('city') }}</th><th class="num">{{ t('records') }}</th><th class="num">{{ t('Unpaid') }}</th><th class="num">{{ t('Paid') }}</th><th class="num">{{ t('Rejected') }}</th></tr></thead>
+      <tbody>{% for r in d.clinic_stats %}<tr><td>{{ r.clinic_code }}</td><td><a href="{{ url_for('officer.patients', clinic=r.id) }}">{{ r.clinic_name }}</a></td><td>{{ r.city_province }}</td>
+        <td class="num">{{ r.n }}</td><td class="num"><strong>{{ money(r.unpaid) }}</strong></td><td class="num">{{ money(r.paid) }}</td><td class="num">{{ money(r.rejected) }}</td></tr>
+      {% else %}<tr><td colspan="7" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
+  </section>
 </div>
 
-<h2>{{ t('clinic_stats') }}</h2>
-<div class="tablewrap" style="margin-bottom:1rem"><table>
-  <thead><tr><th>{{ t('clinic_id') }}</th><th>{{ t('clinic') }}</th><th>{{ t('city') }}</th><th class="num">{{ t('records') }}</th><th class="num">{{ t('Unpaid') }}</th><th class="num">{{ t('Paid') }}</th><th class="num">{{ t('Rejected') }}</th></tr></thead>
-  <tbody>{% for r in d.clinic_stats %}<tr><td>{{ r.clinic_code }}</td><td><a href="{{ url_for('officer.patients', clinic=r.id) }}">{{ r.clinic_name }}</a></td><td>{{ r.city_province }}</td>
-    <td class="num">{{ r.n }}</td><td class="num"><strong>{{ money(r.unpaid) }}</strong></td><td class="num">{{ money(r.paid) }}</td><td class="num">{{ money(r.rejected) }}</td></tr>
-  {% else %}<tr><td colspan="7" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
-
-<h2>{{ t('recent_claims') }} <a class="btn sm" href="{{ url_for('officer.patients') }}">{{ t('all_records') }}</a></h2>
-<div class="tablewrap"><table>
-  <thead><tr><th>{{ t('claim_no') }}</th><th>{{ t('insured_name') }}</th><th>{{ t('patient_name') }}</th><th>{{ t('claim_code') }}</th><th>{{ t('city') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('status') }}</th></tr></thead>
-  <tbody>{% for r in recent %}<tr><td><a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ r.claim_no }}</a></td><td>{{ r.insured_name }}</td><td>{{ r.patient_name }}</td><td>{{ r.claim_type }}</td><td>{{ r.city_province }}</td><td class="num">{{ money(r.amount_cents) }}</td><td>{{ pill(r.status) }}</td></tr>
-  {% else %}<tr><td colspan="7" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
+<aside class="split-aside" id="preview" aria-live="polite">
+  <section class="panel">
+    <header class="panel-h"><h2>{{ t('needs_attention') }}</h2></header>
+    <ul class="attn">
+      {% set items = [('att_overdue_review', attention.overdue_review, url_for('officer.review_queue'), true),
+                      ('att_info_required', attention.info_required, url_for('officer.review_queue', status='Info Required'), false),
+                      ('att_overdue_pay', attention.overdue_pay, url_for('officer.payment_queue'), true),
+                      ('att_to_pay', attention.to_pay, url_for('officer.payment_queue'), false)] %}
+      {% for key, n, href, hot in items if n %}<li><a href="{{ href }}"><span class="attn-n{{ ' hot' if hot }}">{{ n }}</span><span>{{ t(key) }}</span></a></li>
+      {% else %}<li class="muted attn-none">{{ t('all_clear') }}</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="panel">
+    <header class="panel-h"><h2>{{ t('claim_summary') }}</h2></header>
+    <div class="panel-b" id="preview-body"><p class="muted">{{ t('preview_empty') }}</p></div>
+  </section>
+</aside>
+</div>
 {% endblock %}

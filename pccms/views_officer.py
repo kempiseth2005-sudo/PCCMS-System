@@ -15,6 +15,7 @@ from .views_common import get_claim_or_404
 bp = Blueprint("officer", __name__, url_prefix="/officer")
 
 REVIEW_STATUSES = ("Submitted", "Under Review", "Info Required")
+WAIT_SQL = "CAST(julianday('now','+7 hours') - julianday(CASE WHEN c.status='Info Required' THEN c.decided_at ELSE c.submitted_at END) AS INTEGER)"
 OFFICER_NOTIF_TYPES = ("record_created", "document_submitted", "resubmitted", "password_request")
 
 
@@ -30,12 +31,30 @@ def dashboard():
     year = request.args.get("year") or None
     clinic_id = request.args.get("clinic", type=int)
     data = analytics(clinic_id, year)
-    recent = q("""SELECT c.*, cl.clinic_name, cl.city_province FROM claims c JOIN clinics cl ON cl.id=c.clinic_id
-                  WHERE (? IS NULL OR c.clinic_id=?) AND (? IS NULL OR substr(c.admit_date,1,4)=?)
-                  ORDER BY c.id DESC LIMIT 10""", (clinic_id, clinic_id, year, year))
+    oldest = q("""SELECT c.*, cl.clinic_name, """ + WAIT_SQL + """ waiting_days
+                  FROM claims c JOIN clinics cl ON cl.id=c.clinic_id
+                  WHERE c.status IN ('Submitted','Under Review','Info Required') AND (? IS NULL OR c.clinic_id=?)
+                  ORDER BY CASE WHEN c.status='Info Required' THEN c.decided_at ELSE c.submitted_at END ASC LIMIT 8""", (clinic_id, clinic_id))
+    attention = q("""SELECT
+        COALESCE(SUM(status IN ('Submitted','Under Review') AND julianday('now','+7 hours') - julianday(submitted_at) > 14),0) overdue_review,
+        COALESCE(SUM(status='Info Required'),0) info_required,
+        COALESCE(SUM(status='Approved' AND julianday('now','+7 hours') - julianday(decided_at) > 30),0) overdue_pay,
+        COALESCE(SUM(status='Approved'),0) to_pay
+        FROM claims WHERE (? IS NULL OR clinic_id=?)""", (clinic_id, clinic_id), one=True)
     clinics = q("SELECT id, clinic_name FROM clinics ORDER BY clinic_name")
-    return render_template("officer/dashboard.html", d=data, recent=recent, clinics=clinics, year=year, clinic_id=clinic_id,
+    return render_template("officer/dashboard.html", d=data, oldest=oldest, attention=attention, clinics=clinics, year=year, clinic_id=clinic_id,
                            n_clinics=q("SELECT COUNT(*) n FROM clinics WHERE status='active'", one=True)["n"])
+
+
+@bp.route("/claims/<int:claim_id>/preview")
+def claim_preview(claim_id):
+    """HTML fragment for the queue side panel."""
+    c = q("""SELECT c.*, cl.clinic_name, cl.clinic_code, """ + WAIT_SQL + """ waiting_days,
+             (SELECT COUNT(*) FROM claim_files f WHERE f.claim_id=c.id AND f.superseded_at IS NULL) n_files
+             FROM claims c JOIN clinics cl ON cl.id=c.clinic_id WHERE c.id=?""", (claim_id,), one=True)
+    if c is None:
+        abort(404)
+    return render_template("officer/_preview.html", c=c, payable=c["approved_cents"] if c["approved_cents"] is not None else c["amount_cents"])
 
 
 # ------------------------------------------------------------ clinics

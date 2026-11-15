@@ -31,26 +31,6 @@
 {# Waiting time; turns red past `limit` days. #}
 {% macro age(days, limit=30) %}<span class="age{{ ' hot' if (days or 0) > limit }}">{{ days or 0 }} {{ t('days') }}</span>{% endmacro %}
 
-{# Claims by status: stacked bar (counts on the blocks) + legend with count, amount and share.
-   status_map comes from analytics: {status: {count, cents}}. Rejected is last because it never reaches Paid. #}
-{% macro pipeline(status_map) %}
-{% set order = ['Draft', 'Submitted', 'Under Review', 'Info Required', 'Approved', 'Paid', 'Rejected'] %}
-{% set total = namespace(n=0) %}{% for st in order %}{% set total.n = total.n + status_map[st].count %}{% endfor %}
-{% if total.n %}
-<p class="pipe-hint">{{ t('pipeline_hint') }}</p>
-<div class="pipe" role="img" aria-label="{{ t('claims_by_status') }}">
-  {% for st in order if status_map[st].count %}<i class="st-{{ st|replace(' ', '-') }}" style="--n:{{ status_map[st].count }}" title="{{ t(st) }}: {{ status_map[st].count }}"><b>{{ status_map[st].count }}</b></i>{% endfor %}
-</div>
-<div class="pipe-legend">
-  {% for st in order %}<div class="st-{{ st|replace(' ', '-') }}">
-    <span class="pl-name"><em></em>{{ t(st) }}</span>
-    <span class="pl-count">{{ status_map[st].count }}</span>
-    <span class="pl-sub">{{ money(status_map[st].cents) }} · {{ (status_map[st].count * 100 / total.n)|round(1) }}%</span>
-  </div>{% endfor %}
-</div>
-{% else %}<div class="muted">{{ t('none') }}</div>{% endif %}
-{% endmacro %}
-
 {% macro chart(kind, data, title='') %}
 <div data-chart="{{ kind }}" data-json='{{ data|tojson }}' data-title="{{ title }}"
      data-labels='{{ {"Unpaid": t("Unpaid"), "Paid": t("Paid"), "Rejected": t("Rejected"), "none": t("none"), "total": t("total")}|tojson }}'></div>

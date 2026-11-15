@@ -152,6 +152,24 @@
     ({ grouped: groupedBars, hbars: hbars, donut: donut })[h.dataset.chart](h, data, L);
   });
 
+  // ---- side panel: click a row to load its summary (server-rendered fragment)
+  var pv = $("#preview-body");
+  if (pv) {
+    var seq = 0;
+    document.addEventListener("click", function (e) {
+      var tr = e.target.closest("tr[data-preview]");
+      if (!tr || e.target.closest("a,button,input,label,select")) return;
+      var mine = ++seq;
+      $$("tr[data-preview].sel").forEach(function (r) { r.classList.remove("sel"); });
+      tr.classList.add("sel");
+      pv.classList.add("loading");
+      fetch(tr.dataset.preview, { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
+        if (mine !== seq) return;
+        pv.innerHTML = h; pv.classList.remove("loading");
+      }).catch(function () { if (mine === seq) pv.classList.remove("loading"); });
+    });
+  }
+
   // ---- admin shell: collapsible rail (>=1100px), drawer (<1100px)
   var rail = $("#rail");
   if (rail) {

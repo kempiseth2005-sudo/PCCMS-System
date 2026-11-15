@@ -179,7 +179,7 @@ body.admin .app{transition:grid-template-columns .22s cubic-bezier(.2,.7,.2,1)}
 }
 
 /* =====================================================================
-   Phase 2 components (officer pages only): status pill, KPI tile, panel, pipeline, age
+   Phase 2 components (officer pages only): status pill, KPI tile, panel, age
    ===================================================================== */
 
 /* ---- status pill: one colour per claim status, same on every page ---- */
@@ -214,21 +214,6 @@ body.admin .metric .sub{font-size:.78rem;line-height:1.35}
 .panel-h a{font-size:.82rem;font-weight:500}
 .panel-b{padding:1.1rem 1.2rem}
 
-/* ---- pipeline: stacked status bar with a legend ---- */
-.st-Draft{--c:var(--s-draft)}.st-Submitted{--c:var(--s-sub)}.st-Under-Review{--c:var(--s-rev)}.st-Info-Required{--c:var(--s-info)}
-.st-Approved{--c:var(--s-appr)}.st-Rejected{--c:var(--s-rej)}.st-Paid{--c:var(--s-paid)}
-.pipe-hint{margin:0 0 .9rem;font-size:.85rem;color:var(--muted);max-width:80ch}
-.pipe{display:flex;gap:3px;height:34px}
-.pipe i{font-style:normal;display:flex;align-items:center;justify-content:center;flex:var(--n) 1 0;min-width:28px;border-radius:4px;background:var(--c);transition:filter .15s ease}
-.pipe i b{font-size:.8rem;font-weight:600;color:var(--on-status,#fff);font-variant-numeric:tabular-nums}
-.pipe i:hover{filter:brightness(1.12)}
-.pipe-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin-top:1.1rem}
-.pipe-legend>div{border-top:3px solid var(--c);padding:.55rem .1rem 0;display:flex;flex-direction:column;gap:.1rem;min-width:0}
-.pl-name{display:flex;align-items:center;font-size:.8rem;font-weight:500;color:var(--muted)}
-.pl-name em{display:none}
-.pl-count{font-size:1.35rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
-.pl-sub{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-
 /* ---- waiting time ---- */
 .age{font-variant-numeric:tabular-nums;white-space:nowrap}
 .age.hot{color:var(--s-rej);font-weight:600}
@@ -258,3 +243,39 @@ body.admin .tablewrap tbody tr:hover td:last-child{background:var(--surface2)}
 .bell-n{position:absolute;top:2px;right:1px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--danger);color:#fff;
   font-style:normal;font-size:.64rem;font-weight:600;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.theme-btn .ico,.icon-btn{transition:none}.theme-btn:hover .ico{transform:none}}
+
+/* =====================================================================
+   Phase 3: main column + 300px context panel (>=1440px); the panel stacks below on narrower screens
+   ===================================================================== */
+body.admin .split{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;align-items:start}
+body.admin .split-main{display:flex;flex-direction:column;gap:1.5rem;min-width:0}
+body.admin .split-aside{display:flex;flex-direction:column;gap:1.5rem;min-width:0}
+@media (min-width:1440px){
+  body.admin .split{grid-template-columns:minmax(0,1fr) 300px}
+  body.admin .split-aside{position:sticky;top:calc(var(--top-h) + 1rem)}
+}
+body.admin .split-main>.grid{margin:0}
+
+.attn{list-style:none;margin:0;padding:.4rem 0}
+.attn li a{display:flex;align-items:center;gap:.8rem;padding:.65rem 1.2rem;color:var(--text);text-decoration:none;font-size:.88rem;transition:background .15s ease}
+.attn li a:hover{background:var(--surface2)}
+.attn-n{min-width:2.2rem;text-align:center;padding:.1rem .4rem;border-radius:4px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--s-sub-bg);color:var(--s-sub)}
+.attn-n.hot{background:var(--s-rej-bg);color:var(--s-rej)}
+.attn-none{padding:.9rem 1.2rem}
+
+tr[data-preview]{cursor:pointer}
+tr[data-preview].sel td{background:var(--surface2)}
+.pv-h{display:flex;justify-content:space-between;align-items:flex-start;gap:.8rem;margin-bottom:.9rem}
+.pv-no{font-weight:600;font-size:1.05rem}
+.pv-list{margin:0 0 1.1rem;display:flex;flex-direction:column}
+.pv-list>div{display:flex;justify-content:space-between;gap:1rem;padding:.45rem 0;border-bottom:1px solid var(--border);font-size:.86rem}
+.pv-list dt{color:var(--muted)}
+.pv-list dd{margin:0;text-align:right;min-width:0;overflow-wrap:anywhere}
+.pv-actions{display:flex;gap:.6rem;flex-wrap:wrap}
+#preview-body{transition:opacity .15s ease}
+#preview-body.loading{opacity:.45}
+body.admin .split-main>.g2{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+body.admin .split-main>.g3{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+body.admin .split-main>.g2 .card{display:flex;flex-direction:column}
+body.admin .split-main>.g2 .chart{margin-block:auto}
+body.admin .split-main .tablewrap th,body.admin .split-main .tablewrap td{padding:.5rem .45rem}
