@@ -316,3 +316,57 @@ def test_clinic_views(app):
     for url in ("/clinic/home", "/clinic/patients", "/clinic/patients?status=Paid&s=a", "/clinic/documents", "/clinic/payments",
                 "/clinic/notifications", "/clinic/batches", "/clinic/analysis", "/clinic/patients/new"):
         assert c.get(url).status_code == 200, url
+
+
+def _submitted_claim(app, name):
+    c = app.test_client()
+    login(c, "sunrise", DEMO_CLINIC_PASSWORD)
+    create_claim_with_file(c, patient=name)
+    d = db(app)
+    cid = d.execute("SELECT id FROM claims WHERE patient_name=?", (name,)).fetchone()["id"]
+    post(c, "/clinic/documents", {"claim_id": cid, "signed_by": "Dr X"}, "/clinic/documents")
+    o = app.test_client()
+    login(o, *DEMO_OFFICER)
+    return d, o, cid
+
+
+def test_partial_approval_caps_payment(app):
+    d, o, cid = _submitted_claim(app, "Partial Approve")      # claimed $45.50
+    # approving less than claimed requires a reason
+    post(o, "/officer/claims/%d/decision" % cid, {"action": "approve", "approved_amount": "30.00"}, "/officer/review")
+    assert d.execute("SELECT status FROM claims WHERE id=?", (cid,)).fetchone()[0] == "Submitted"
+    post(o, "/officer/claims/%d/decision" % cid, {"action": "approve", "approved_amount": "30.00", "reason": "Cosmetic item excluded"}, "/officer/review")
+    row = d.execute("SELECT status, approved_cents, amount_cents FROM claims WHERE id=?", (cid,)).fetchone()
+    assert (row["status"], row["approved_cents"], row["amount_cents"]) == ("Approved", 3000, 4550)
+    assert d.execute("SELECT 1 FROM notifications WHERE type='claim_approved' AND audience='clinic' AND message LIKE '%30.00%'").fetchone()
+    # cannot pay more than the approved amount, even though less than claimed
+    post(o, "/officer/claims/%d/payment" % cid, {"amount": "40.00", "payment_date": "2026-11-10"}, "/officer/payments")
+    assert d.execute("SELECT paid_cents FROM claims WHERE id=?", (cid,)).fetchone()[0] == 0
+    # paying exactly the approved amount settles the claim
+    post(o, "/officer/claims/%d/payment" % cid, {"amount": "30.00", "payment_date": "2026-11-10", "reference": "T1"}, "/officer/payments")
+    row = d.execute("SELECT status, paid_cents FROM claims WHERE id=?", (cid,)).fetchone()
+    assert (row["status"], row["paid_cents"]) == ("Paid", 3000)
+
+
+def test_approved_amount_validation_and_default(app):
+    d, o, cid = _submitted_claim(app, "Approve Default")
+    for bad in ("0", "-5", "abc", "45.51"):                    # zero, negative, junk, more than claimed
+        post(o, "/officer/claims/%d/decision" % cid, {"action": "approve", "approved_amount": bad, "reason": "x"}, "/officer/review")
+        assert d.execute("SELECT status FROM claims WHERE id=?", (cid,)).fetchone()[0] == "Submitted", bad
+    post(o, "/officer/claims/%d/decision" % cid, {"action": "approve"}, "/officer/review")      # blank = full amount
+    row = d.execute("SELECT status, approved_cents FROM claims WHERE id=?", (cid,)).fetchone()
+    assert (row["status"], row["approved_cents"]) == ("Approved", 4550)
+
+
+def test_migration_upgrades_old_database_idempotently(tmp_path):
+    from pccms.migrations import LATEST, migrate
+    con = sqlite3.connect(tmp_path / "old.sqlite3")
+    con.executescript("""CREATE TABLE claims (id INTEGER PRIMARY KEY, amount_cents INTEGER NOT NULL, paid_cents INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL);
+        INSERT INTO claims(amount_cents,paid_cents,status) VALUES (1000,0,'Approved'),(2000,2000,'Paid'),(3000,0,'Draft'),(4000,0,'Rejected');""")
+    assert migrate(con) == [1]
+    got = dict(con.execute("SELECT status, approved_cents FROM claims").fetchall())
+    assert got == {"Approved": 1000, "Paid": 2000, "Draft": None, "Rejected": None}
+    assert con.execute("PRAGMA user_version").fetchone()[0] == LATEST
+    con.execute("UPDATE claims SET approved_cents=700 WHERE status='Approved'")                  # officer-set value must survive a re-run
+    assert migrate(con) == []
+    assert con.execute("SELECT approved_cents FROM claims WHERE status='Approved'").fetchone()[0] == 700

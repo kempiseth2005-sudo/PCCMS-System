@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS claims (
     admit_date       TEXT NOT NULL,
     discharge_date   TEXT,
     amount_cents     INTEGER NOT NULL CHECK (amount_cents > 0),
+    approved_cents   INTEGER CHECK (approved_cents IS NULL OR (approved_cents > 0 AND approved_cents <= amount_cents)),
+                                                         -- set on approval; NULL = not approved yet. Payable = approved_cents
     paid_cents       INTEGER NOT NULL DEFAULT 0,         -- sum of recorded payments
     status           TEXT NOT NULL DEFAULT 'Draft' CHECK (status IN ('Draft','Submitted','Under Review','Info Required','Approved','Rejected','Paid')),
     remark           TEXT,

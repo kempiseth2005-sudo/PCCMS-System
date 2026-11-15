@@ -15,7 +15,8 @@
       {% for label, val in [('insured_name', c.insured_name), ('patient_name', c.patient_name), ('sex', t(c.gender)), ('age', c.age), ('diagnosis', c.diagnosis), ('claim_code', c.claim_type),
           ('contact_number', c.contact_number), ('admit_date', fdate(c.admit_date)), ('discharge_date', fdate(c.discharge_date)), ('amount', money(c.amount_cents)), ('remark', c.remark or '—')] %}
       <tr><th style="width:38%">{{ t(label) }}</th><td>{{ val }}</td></tr>{% endfor %}
-      {% if c.paid_cents %}<tr><th>{{ t('paid_so_far') }}</th><td>{{ money(c.paid_cents) }}{% if c.status != 'Paid' %} · {{ t('remaining') }}: {{ money(c.amount_cents - c.paid_cents) }}{% endif %}</td></tr>{% endif %}
+      {% if c.approved_cents is not none %}<tr><th>{{ t('approved_amount') }}</th><td>{{ money(c.approved_cents) }}</td></tr>{% endif %}
+      {% if c.paid_cents %}<tr><th>{{ t('paid_so_far') }}</th><td>{{ money(c.paid_cents) }}{% if c.status != 'Paid' %} · {{ t('remaining') }}: {{ money((c.approved_cents if c.approved_cents is not none else c.amount_cents) - c.paid_cents) }}{% endif %}</td></tr>{% endif %}
     </table></div>
     {% if decisions %}
     <div class="card" style="margin-top:1rem"><h2>{{ t('decision_history') }}</h2><ul class="timeline">
@@ -26,7 +27,7 @@
     <div class="card" style="margin-top:1rem"><h2>{{ t('payments_history') }}</h2><table>
       <thead><tr><th>{{ t('payment_date') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('reference') }}</th><th>{{ t('recorded_by') }}</th></tr></thead>
       <tbody>{% for p in payments %}<tr><td class="nowrap">{{ fdate(p.payment_date) }}</td><td class="num">{{ money(p.amount_cents) }}</td><td>{{ p.reference or '—' }}</td><td>{{ p.username or '—' }}</td></tr>{% endfor %}
-      <tr><th>{{ t('total') }}</th><th class="num">{{ money(c.paid_cents) }}</th><th colspan="2" class="muted">{{ t('remaining') }}: {{ money(c.amount_cents - c.paid_cents) }}</th></tr></tbody></table></div>
+      <tr><th>{{ t('total') }}</th><th class="num">{{ money(c.paid_cents) }}</th><th colspan="2" class="muted">{{ t('remaining') }}: {{ money((c.approved_cents if c.approved_cents is not none else c.amount_cents) - c.paid_cents) }}</th></tr></tbody></table></div>
     {% endif %}
   </div>
   <div>

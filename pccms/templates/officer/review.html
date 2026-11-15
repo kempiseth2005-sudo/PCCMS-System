@@ -15,7 +15,8 @@
       {% for label, val in [('insured_name', c.insured_name), ('patient_name', c.patient_name), ('sex', t(c.gender)), ('age', c.age), ('diagnosis', c.diagnosis), ('claim_code', c.claim_type),
           ('contact_number', c.contact_number), ('admit_date', fdate(c.admit_date)), ('discharge_date', fdate(c.discharge_date)), ('amount', money(c.amount_cents)), ('remark', c.remark or '—')] %}
       <tr><th style="width:38%">{{ t(label) }}</th><td>{{ val }}</td></tr>{% endfor %}
-      {% if c.paid_cents %}<tr><th>{{ t('paid_so_far') }}</th><td>{{ money(c.paid_cents) }} · {{ t('remaining') }}: {{ money(c.amount_cents - c.paid_cents) }}</td></tr>{% endif %}
+      {% if c.approved_cents is not none %}<tr><th>{{ t('approved_amount') }}</th><td>{{ money(c.approved_cents) }}</td></tr>{% endif %}
+      {% if c.paid_cents %}<tr><th>{{ t('paid_so_far') }}</th><td>{{ money(c.paid_cents) }} · {{ t('remaining') }}: {{ money((c.approved_cents if c.approved_cents is not none else c.amount_cents) - c.paid_cents) }}</td></tr>{% endif %}
     </table></div>
     <div class="card" style="margin-top:1rem"><h2>{{ t('files') }}</h2>
       {% for f in files %}<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--border);{{ 'opacity:.55' if f.superseded_at }}">
@@ -40,6 +41,9 @@
       {% endif %}
       <form method="post" action="{{ url_for('officer.claim_decision', claim_id=c.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="approved_amount">{{ t('approved_amount') }}</label>
+          <input id="approved_amount" name="approved_amount" inputmode="decimal" placeholder="{{ '%.2f' % (c.amount_cents / 100) }}">
+          <small class="muted">{{ t('amount') }}: {{ money(c.amount_cents) }}</small></div>
         <div class="field"><label for="reason">{{ t('reason') }}</label><textarea id="reason" name="reason" rows="3" maxlength="1000"></textarea></div>
         <div style="display:flex;gap:.6rem;flex-wrap:wrap">
           <button class="btn primary" name="action" value="approve">{{ t('approve') }}</button>
@@ -51,7 +55,7 @@
       <div class="note" style="margin-bottom:1rem">{{ t('waiting_clinic') }}</div>
     {% elif c.status == 'Approved' %}
     <div class="card" style="margin-bottom:1rem"><h2>{{ t('record_payment') }}</h2>
-      <p class="muted">{{ t('paid_so_far') }}: <strong>{{ money(c.paid_cents) }}</strong> · {{ t('remaining') }}: <strong>{{ money(c.amount_cents - c.paid_cents) }}</strong></p>
+      <p class="muted">{{ t('paid_so_far') }}: <strong>{{ money(c.paid_cents) }}</strong> · {{ t('remaining') }}: <strong>{{ money((c.approved_cents if c.approved_cents is not none else c.amount_cents) - c.paid_cents) }}</strong></p>
       <form method="post" action="{{ url_for('officer.claim_payment', claim_id=c.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field"><label for="amount">{{ t('amount') }}</label><input id="amount" name="amount" inputmode="decimal" placeholder="0.00" required></div>

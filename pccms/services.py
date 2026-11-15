@@ -115,8 +115,17 @@ def make_batch(clinic_id, user, batch_type, claim_ids, signed_by):
         raise
 
 
-def decide(claim_id, user, action, reason):
-    """Claims-officer decision on a claim. Returns an error key or None."""
+def payable_cents(c):
+    """Amount the insurer owes on a claim: the approved amount (falls back to the claimed amount for legacy rows)."""
+    return c["approved_cents"] if c["approved_cents"] is not None else c["amount_cents"]
+
+
+def decide(claim_id, user, action, reason, approved_cents=None):
+    """Claims-officer decision on a claim. Returns an error key or None.
+
+    On approve, approved_cents (default: the full claimed amount) must be within 1..claimed; approving less
+    than claimed requires a reason.
+    """
     spec = DECISIONS.get(action)
     if spec is None:
         return "invalid_action"
@@ -127,15 +136,26 @@ def decide(claim_id, user, action, reason):
         return "bad_state"
     if need_reason and not reason:
         return "reason_required"
+    approved = None
+    if action == "approve":
+        approved = c["amount_cents"] if approved_cents is None else approved_cents
+        if approved <= 0 or approved > c["amount_cents"]:
+            return "invalid_approved_amount"
+        if approved < c["amount_cents"] and not reason:
+            return "reason_required"
     ts = now()
     db.execute("INSERT INTO claim_decisions(claim_id,action,reason,decided_by,decided_at) VALUES (?,?,?,?,?)",
                (claim_id, action, reason or None, user["id"], ts))
-    db.execute("UPDATE claims SET status=?, decided_at=?, updated_at=? WHERE id=?", (dst, ts, ts, claim_id))
+    if approved is not None:
+        db.execute("UPDATE claims SET status=?, approved_cents=?, decided_at=?, updated_at=? WHERE id=?", (dst, approved, ts, ts, claim_id))
+    else:
+        db.execute("UPDATE claims SET status=?, decided_at=?, updated_at=? WHERE id=?", (dst, ts, ts, claim_id))
     add_tracking(claim_id, dst, user["id"], note=reason or None)
     ntype = CLINIC_NOTIF_FOR_DECISION.get(action)
     if ntype:
         what = {"info_requested": "more information requested: %s" % reason,
-                "claim_approved": "approved",
+                "claim_approved": "approved" if approved == c["amount_cents"] else
+                                  "approved $%.2f of $%.2f claimed: %s" % ((approved or 0) / 100, c["amount_cents"] / 100, reason),
                 "claim_rejected": "rejected: %s" % reason}[ntype]
         notify(ntype, c["clinic_id"], "Claim %s (%s): %s" % (c["claim_no"], c["patient_name"], what),
                "claim", claim_id, audience="clinic")
@@ -169,14 +189,15 @@ def record_payment(claim_id, user, amount_cents, payment_date, reference, note=N
     c = db.execute("SELECT * FROM claims WHERE id=?", (claim_id,)).fetchone()
     if c is None or c["status"] != "Approved":
         return "payment_not_allowed"
-    remaining = c["amount_cents"] - c["paid_cents"]
+    due = payable_cents(c)
+    remaining = due - c["paid_cents"]
     if amount_cents <= 0 or amount_cents > remaining:
         return "payment_too_much"
     ts = now()
     db.execute("INSERT INTO payments(claim_id,amount_cents,payment_date,reference,note,recorded_by,created_at) VALUES (?,?,?,?,?,?,?)",
                (claim_id, amount_cents, payment_date, reference or None, note, user["id"], ts))
     paid = c["paid_cents"] + amount_cents
-    if paid >= c["amount_cents"]:
+    if paid >= due:
         db.execute("UPDATE claims SET status='Paid', paid_cents=?, updated_at=? WHERE id=?", (paid, ts, claim_id))
         add_tracking(claim_id, "Paid", user["id"], note="payment $%.2f%s" % (amount_cents / 100, " (%s)" % reference if reference else ""))
     else:
@@ -216,16 +237,16 @@ def pay_batch(user, claim_ids, payment_date, reference):
             seq = db.execute("SELECT COUNT(*) FROM transmittal_batches WHERE clinic_id=? AND batch_type='payment_settlement' AND substr(created_at,1,10)=?",
                              (clinic_id, ts[:10])).fetchone()[0] + 1
             batch_no = "PAY-%s-%s-%02d" % (cl[0]["clinic_code"], ts[:10].replace("-", ""), seq)
-            total = sum(r["amount_cents"] - r["paid_cents"] for r in cl)
+            total = sum(payable_cents(r) - r["paid_cents"] for r in cl)
             cur = db.execute(
                 "INSERT INTO transmittal_batches(batch_no,clinic_id,batch_type,claim_count,total_cents,signed_by,created_by,created_at) VALUES (?,?,?,?,?,?,?,?)",
                 (batch_no, clinic_id, "payment_settlement", len(cl), total, user["username"], user["id"], ts))
             bid = cur.lastrowid
             for r in cl:
-                remaining = r["amount_cents"] - r["paid_cents"]
+                remaining = payable_cents(r) - r["paid_cents"]
                 db.execute("INSERT INTO payments(claim_id,amount_cents,payment_date,reference,recorded_by,created_at) VALUES (?,?,?,?,?,?)",
                            (r["id"], remaining, payment_date, reference or batch_no, user["id"], ts))
-                db.execute("UPDATE claims SET status='Paid', paid_cents=amount_cents, updated_at=? WHERE id=? AND status='Approved'", (ts, r["id"]))
+                db.execute("UPDATE claims SET status='Paid', paid_cents=?, updated_at=? WHERE id=? AND status='Approved'", (payable_cents(r), ts, r["id"]))
                 db.execute("INSERT INTO batch_claims(batch_id,claim_id,amount_cents) VALUES (?,?,?)", (bid, r["id"], remaining))
                 add_tracking(r["id"], "Paid", user["id"], bid, batch_no)
             notify("payment_recorded", clinic_id,

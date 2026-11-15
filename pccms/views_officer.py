@@ -236,7 +236,15 @@ def claim_decision(claim_id):
     get_claim_or_404(claim_id)
     action = request.form.get("action", "")
     reason = request.form.get("reason", "").strip()[:1000]
-    err = decide(claim_id, g.user, action, reason)
+    approved = None
+    raw = request.form.get("approved_amount", "").strip()
+    if action == "approve" and raw:
+        try:
+            approved = parse_amount(raw)
+        except ValueError:
+            flash_t("invalid_approved_amount", "err")
+            return redirect(url_for("officer.claim_review", claim_id=claim_id))
+    err = decide(claim_id, g.user, action, reason, approved)
     if err:
         flash_t(err, "err")
     else:
@@ -291,7 +299,8 @@ def payment_queue():
         args += ["%" + s + "%"] * 3
     w = " AND ".join(where)
     pg = paginate(q(f"SELECT COUNT(*) n FROM claims c WHERE {w}", args, one=True)["n"], page_arg())
-    rows = q(f"""SELECT c.*, cl.clinic_name, cl.clinic_code, c.amount_cents - c.paid_cents AS remaining_cents,
+    rows = q(f"""SELECT c.*, cl.clinic_name, cl.clinic_code, COALESCE(c.approved_cents, c.amount_cents) AS payable_cents,
+                 COALESCE(c.approved_cents, c.amount_cents) - c.paid_cents AS remaining_cents,
                  CAST(julianday('now','+7 hours') - julianday(c.decided_at) AS INTEGER) waiting_days
                  FROM claims c JOIN clinics cl ON cl.id=c.clinic_id WHERE {w}
                  ORDER BY c.decided_at ASC LIMIT ? OFFSET ?""", (*args, pg["per_page"], pg["offset"]))

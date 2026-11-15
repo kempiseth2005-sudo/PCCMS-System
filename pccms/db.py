@@ -10,6 +10,7 @@ from flask.cli import with_appcontext
 from werkzeug.security import generate_password_hash
 
 from .core import CLAIM_TYPES, INSURED_COMPANIES, TZ
+from .migrations import migrate
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 
@@ -38,6 +39,7 @@ def connect(path):
 def init_db(path):
     con = connect(path)
     con.executescript(SCHEMA.read_text())
+    migrate(con)
     defaults = {
         "company_name": "People & Partners Insurance PLC",
         "history": "Founded to protect individuals and organisations in Cambodia against unexpected medical and accident costs. "
@@ -189,6 +191,7 @@ def seed_demo(con, claims_per_clinic=45, seed=2026, uploads_dir=None):
                 con.execute("INSERT INTO claim_trackings(claim_id,status,action_date,action_by_user_id,note) VALUES (?,?,?,?,?)",
                             (clid, "Approved", fmt(when), officer_id, "partial payment $%.2f" % (part / 100)))
                 con.execute("UPDATE claims SET paid_cents=? WHERE id=?", (part, clid))
+    con.execute("UPDATE claims SET approved_cents=amount_cents WHERE approved_cents IS NULL AND status IN ('Approved','Paid')")
     con.commit()
 
 
