@@ -4,19 +4,39 @@
 {% block content %}
 {% set officer = g.user.role == 'claims_officer' %}
 <div class="pagehead"><div><h1>{{ c.claim_no }} {{ pill(c.status) }}</h1><div class="muted">{{ c.clinic_name }} ({{ c.clinic_code }})</div></div>
-  <div>{% if not officer and c.status == 'Pending' %}<a class="btn" href="{{ url_for('clinic.claim_edit', claim_id=c.id) }}">{{ t('edit') }}</a> {% endif %}
+  <div>
+  {% if officer and c.status in ('Submitted', 'Under Review', 'Info Required', 'Approved') %}<a class="btn primary" href="{{ url_for('officer.claim_review', claim_id=c.id) }}">{{ t('review_btn') }}</a> {% endif %}
+  {% if not officer and c.status == 'Draft' %}<a class="btn" href="{{ url_for('clinic.claim_edit', claim_id=c.id) }}">{{ t('edit') }}</a> {% endif %}
+  {% if not officer and c.status == 'Info Required' %}<a class="btn primary" href="{{ url_for('clinic.claim_resubmit', claim_id=c.id) }}">{{ t('resubmit') }}</a> {% endif %}
   <a class="btn" href="{{ url_for('officer.patients') if officer else url_for('clinic.patients') }}">{{ t('back') }}</a></div></div>
 <div class="grid g2">
-  <div class="card"><h2>{{ t('claim_details') }}</h2><table>
-    {% for label, val in [('insured_name', c.insured_name), ('patient_name', c.patient_name), ('sex', t(c.gender)), ('age', c.age), ('diagnosis', c.diagnosis), ('claim_code', c.claim_type),
-        ('contact_number', c.contact_number), ('admit_date', fdate(c.admit_date)), ('discharge_date', fdate(c.discharge_date)), ('amount', money(c.amount_cents)), ('remark', c.remark or '—')] %}
-    <tr><th style="width:38%">{{ t(label) }}</th><td>{{ val }}</td></tr>{% endfor %}</table></div>
+  <div>
+    <div class="card"><h2>{{ t('claim_details') }}</h2><table>
+      {% for label, val in [('insured_name', c.insured_name), ('patient_name', c.patient_name), ('sex', t(c.gender)), ('age', c.age), ('diagnosis', c.diagnosis), ('claim_code', c.claim_type),
+          ('contact_number', c.contact_number), ('admit_date', fdate(c.admit_date)), ('discharge_date', fdate(c.discharge_date)), ('amount', money(c.amount_cents)), ('remark', c.remark or '—')] %}
+      <tr><th style="width:38%">{{ t(label) }}</th><td>{{ val }}</td></tr>{% endfor %}
+      {% if c.paid_cents %}<tr><th>{{ t('paid_so_far') }}</th><td>{{ money(c.paid_cents) }}{% if c.status != 'Paid' %} · {{ t('remaining') }}: {{ money(c.amount_cents - c.paid_cents) }}{% endif %}</td></tr>{% endif %}
+    </table></div>
+    {% if decisions %}
+    <div class="card" style="margin-top:1rem"><h2>{{ t('decision_history') }}</h2><ul class="timeline">
+      {% for d in decisions %}<li class="done"><strong>{{ t(d.action) }}</strong>{% if d.reason %} — {{ d.reason }}{% endif %}
+        <div class="muted">{{ fdatetime(d.decided_at) }}{% if d.username %} · {{ d.username }}{% endif %}</div></li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if payments %}
+    <div class="card" style="margin-top:1rem"><h2>{{ t('payments_history') }}</h2><table>
+      <thead><tr><th>{{ t('payment_date') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('reference') }}</th><th>{{ t('recorded_by') }}</th></tr></thead>
+      <tbody>{% for p in payments %}<tr><td class="nowrap">{{ fdate(p.payment_date) }}</td><td class="num">{{ money(p.amount_cents) }}</td><td>{{ p.reference or '—' }}</td><td>{{ p.username or '—' }}</td></tr>{% endfor %}
+      <tr><th>{{ t('total') }}</th><th class="num">{{ money(c.paid_cents) }}</th><th colspan="2" class="muted">{{ t('remaining') }}: {{ money(c.amount_cents - c.paid_cents) }}</th></tr></tbody></table></div>
+    {% endif %}
+  </div>
   <div>
     <div class="card" style="margin-bottom:1rem"><h2>{{ t('history') }}</h2><ul class="timeline">
-      {% for r in track %}<li class="{{ 'cur' if loop.last else 'done' }}"><strong>{{ t(r.status) }}</strong>{% if r.note and r.note not in ('created','edited') %} · {{ r.batch_no or r.note }}{% elif r.note == 'edited' %} · {{ t('last_edited') }}{% endif %}
+      {% for r in track %}<li class="{{ 'cur' if loop.last else 'done' }}"><strong>{{ t(r.status) }}</strong>{% if r.note and r.note not in ('created','edited') %} · {{ r.note }}{% elif r.note == 'edited' %} · {{ t('last_edited') }}{% endif %}
         <div class="muted">{{ fdatetime(r.action_date) }}{% if r.username %} · {{ r.username }}{% endif %}</div></li>{% endfor %}</ul></div>
     <div class="card"><h2>{{ t('files') }}</h2>
-      {% for f in files %}<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--border)"><span>📎 {{ f.original_name }} <span class="muted">({{ (f.size_bytes/1024)|round|int }} KB)</span></span><a class="btn sm" href="{{ url_for('common.download_file', file_id=f.id) }}">{{ t('download') }}</a></div>
+      {% for f in files %}<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--border);{{ 'opacity:.55' if f.superseded_at }}">
+        <span>📎 {{ f.original_name }} <span class="muted">({{ t(f.doc_type) }}{% if f.superseded_at %} · {{ t('replaced') }}{% endif %})</span></span>
+        <a class="btn sm" href="{{ url_for('common.download_file', file_id=f.id) }}">{{ t('download') }}</a></div>
       {% else %}<div class="muted">{{ t('no_files') }}</div>{% endfor %}
       {% if files|length > 1 %}<p><a class="btn" href="{{ url_for('common.download_zip', claim_id=c.id) }}">{{ t('download_all') }}</a></p>{% endif %}</div>
   </div>

@@ -3,6 +3,7 @@
   --bg:#e9f4f1;--surface:rgba(255,255,255,.58);--surface2:rgba(255,255,255,.42);--solid:#fff;--text:#16332f;--muted:#547069;--border:rgba(255,255,255,.65);--line:rgba(45,122,112,.16);
   --brand:#2f857a;--brand2:#4da398;--brand-ink:#fff;--brand-soft:rgba(77,163,152,.18);--danger:#b42318;--danger-soft:rgba(253,232,230,.8);--ok-soft:rgba(220,245,230,.8);
   --pending:#c76a06;--pending-soft:rgba(253,240,213,.85);--outstanding:#2563a8;--outstanding-soft:rgba(224,234,253,.85);--paid:#237a4b;--paid-soft:rgba(220,245,230,.85);
+  --info:#7c3aed;--info-soft:rgba(237,233,253,.85);
   --c1:#4da398;--c2:#2d6a8f;--c3:#c9a24a;--c4:#8bc4b9;--c5:#1f5f57;--c6:#7f9a95;
   --shadow:0 8px 32px rgba(31,95,87,.14),inset 0 1px 0 rgba(255,255,255,.7);--radius:16px;--blur:blur(18px) saturate(160%);
   --font:"Inter","Segoe UI",system-ui,-apple-system,"Khmer OS Siemreap","Noto Sans Khmer","Khmer UI",Unifont,sans-serif;
@@ -11,6 +12,7 @@
   --bg:#0b1a19;--surface:rgba(24,52,49,.52);--surface2:rgba(255,255,255,.06);--solid:#12302d;--text:#e4f3f0;--muted:#9bbab4;--border:rgba(255,255,255,.12);--line:rgba(255,255,255,.1);
   --brand:#6fc4b8;--brand2:#4da398;--brand-ink:#06201c;--brand-soft:rgba(77,163,152,.22);--danger:#ff8a80;--danger-soft:rgba(90,30,28,.6);--ok-soft:rgba(19,50,36,.7);
   --pending:#fbbf24;--pending-soft:rgba(70,52,12,.65);--outstanding:#8db4ff;--outstanding-soft:rgba(22,38,74,.65);--paid:#6ee79a;--paid-soft:rgba(18,50,33,.7);
+  --info:#b8a6ff;--info-soft:rgba(49,36,97,.65);
   --c1:#6fc4b8;--c2:#7db7e0;--c3:#e6c46c;--c4:#a8d9d0;--c5:#3f9387;--c6:#94aaa6;--shadow:0 8px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);
 }
 *{box-sizing:border-box}
@@ -52,6 +54,7 @@ h1{font-size:1.45rem;margin:0 0 .25rem}h2{font-size:1.1rem;margin:0 0 .75rem}h3{
 .pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.75rem;margin-bottom:1rem}
 .metric .label{color:var(--muted);font-size:.82rem}.metric .value{font-size:1.65rem;font-weight:700;margin:.1rem 0}.metric .sub{font-size:.8rem;color:var(--muted)}
 .metric.pending{border-top:3px solid var(--pending)}.metric.outstanding{border-top:3px solid var(--outstanding)}.metric.paid{border-top:3px solid var(--paid)}.metric.reserve{border-top:3px solid var(--brand);background:linear-gradient(180deg,var(--brand-soft),var(--surface) 70%)}
+.metric.draft{border-top:3px solid var(--muted)}.metric.review{border-top:3px solid var(--outstanding)}.metric.approved{border-top:3px solid var(--brand)}
 
 /* forms & buttons */
 .btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .95rem;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
@@ -81,7 +84,13 @@ th{background:var(--surface2);font-size:.78rem;text-transform:uppercase;letter-s
 tbody tr:hover{background:var(--surface2)}tr:last-child td{border-bottom:0}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pill{display:inline-block;padding:.1rem .6rem;border-radius:99px;font-size:.78rem;font-weight:700}
-.pill.Pending{background:var(--pending-soft);color:var(--pending)}.pill.Outstanding{background:var(--outstanding-soft);color:var(--outstanding)}.pill.Paid,.pill.active{background:var(--paid-soft);color:var(--paid)}
+.pill.Draft{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+.pill.Submitted{background:var(--pending-soft);color:var(--pending)}
+.pill.Under-Review{background:var(--outstanding-soft);color:var(--outstanding)}
+.pill.Info-Required{background:var(--info-soft);color:var(--info)}
+.pill.Approved{background:var(--brand-soft);color:var(--brand)}
+.pill.Rejected{background:var(--danger-soft);color:var(--danger)}
+.pill.Paid,.pill.active{background:var(--paid-soft);color:var(--paid)}
 .pill.inactive{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
 .pill.approved{background:var(--paid-soft);color:var(--paid)}.pill.rejected{background:var(--danger-soft);color:var(--danger)}.pill.pendingreq{background:var(--pending-soft);color:var(--pending)}
 .pager{display:flex;gap:.4rem;align-items:center;justify-content:flex-end;margin-top:.8rem}

@@ -30,22 +30,16 @@
       e.preventDefault();
       fetch(a.dataset.tracking, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
         var L = JSON.parse(dlg.dataset.labels);
-        var steps = [
-          { k: "Pending", text: L.pending, when: d.created, extra: L.edited + ": " + d.last_edited },
-          { k: "Outstanding", text: L.outstanding, when: d.sent, extra: d.sent ? L.sent + ": " + d.sent : "" },
-          { k: "Paid", text: L.paid, when: d.paid, extra: d.paid ? L.paidOn + ": " + d.paid : "" }
-        ];
-        var order = ["Pending", "Outstanding", "Paid"], cur = order.indexOf(d.status);
         $("#tr-title").textContent = d.claim_no + " — " + d.patient;
         var ul = $("#tr-list"); ul.innerHTML = "";
-        steps.forEach(function (s, i) {
+        d.events.forEach(function (ev, i) {
           var li = document.createElement("li");
-          li.className = i < cur ? "done" : i === cur ? "cur" : "";
-          var b = document.createElement("strong"); b.textContent = L[s.k];
+          li.className = i === d.events.length - 1 ? "cur" : "done";
+          var b = document.createElement("strong"); b.textContent = L[ev.s] || ev.s;
+          var note = ev.n === "created" ? L.created : ev.n === "edited" ? L.edited : ev.n;
           var p = document.createElement("div"); p.className = "muted";
-          p.textContent = i <= cur ? s.extra : "—";
+          p.textContent = ev.w + (ev.u ? " · " + ev.u : "") + (note ? " · " + note : "");
           li.appendChild(b); li.appendChild(p);
-          if (i === 0) { var c = document.createElement("div"); c.className = "muted"; c.textContent = L.created + ": " + s.when; li.insertBefore(c, p); }
           ul.appendChild(li);
         });
         dlg.showModal();
@@ -79,7 +73,7 @@
     if (parent) parent.appendChild(e);
     return e;
   }
-  var COLORS = { Pending: "var(--pending)", Outstanding: "var(--outstanding)", Paid: "var(--paid)" };
+  var COLORS = { Unpaid: "var(--outstanding)", Paid: "var(--paid)", Rejected: "var(--danger)" };
 
   function groupedBars(host, data, L) {
     var W = 640, H = 260, m = { l: 48, r: 10, t: 10, b: 28 };

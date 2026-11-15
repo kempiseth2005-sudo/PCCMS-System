@@ -1,4 +1,4 @@
-{% macro pill(s) %}<span class="pill {{ s }}">{{ t(s) }}</span>{% endmacro %}
+{% macro pill(s) %}<span class="pill {{ s|replace(' ', '-') }}">{{ t(s) }}</span>{% endmacro %}
 
 {% macro field(name, label_key, f, errs, type='text', required=True, attrs='', hint='') %}
 <div class="field {{ 'err' if errs.get(name) }}">
@@ -25,11 +25,11 @@
 
 {% macro chart(kind, data, title='') %}
 <div data-chart="{{ kind }}" data-json='{{ data|tojson }}' data-title="{{ title }}"
-     data-labels='{{ {"Pending": t("Pending"), "Outstanding": t("Outstanding"), "Paid": t("Paid"), "none": t("none"), "total": t("total")}|tojson }}'></div>
+     data-labels='{{ {"Unpaid": t("Unpaid"), "Paid": t("Paid"), "Rejected": t("Rejected"), "none": t("none"), "total": t("total")}|tojson }}'></div>
 {% endmacro %}
 
 {% macro tracking_dialog() %}
-<dialog id="tracking-dialog" data-labels='{{ {"Pending": t("Pending"), "Outstanding": t("Outstanding"), "Paid": t("Paid"), "pending": t("track_pending"), "outstanding": t("track_outstanding"), "paid": t("track_paid"), "created": t("created"), "edited": t("last_edited"), "sent": t("sent_docs_on"), "paidOn": t("paid_on")}|tojson }}'>
+<dialog id="tracking-dialog" data-labels='{{ {"Draft": t("Draft"), "Submitted": t("Submitted"), "Under Review": t("Under Review"), "Info Required": t("Info Required"), "Approved": t("Approved"), "Rejected": t("Rejected"), "Paid": t("Paid"), "created": t("created"), "edited": t("last_edited")}|tojson }}'>
   <h2>{{ t('tracking') }}</h2><p id="tr-title" class="muted"></p>
   <ul class="timeline" id="tr-list"></ul>
   <div class="right"><button type="button" class="btn" data-close>{{ t('close') }}</button></div>

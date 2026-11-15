@@ -33,24 +33,22 @@ def get_claim_or_404(claim_id):
 @login_required()
 def claim_detail(claim_id):
     c = get_claim_or_404(claim_id)
-    files = q("SELECT * FROM claim_files WHERE claim_id=? ORDER BY id", (claim_id,))
+    files = q("SELECT * FROM claim_files WHERE claim_id=? ORDER BY superseded_at IS NOT NULL, doc_type, id", (claim_id,))
     track = q("""SELECT ct.*, u.username, b.batch_no FROM claim_trackings ct LEFT JOIN users u ON u.id=ct.action_by_user_id
                  LEFT JOIN transmittal_batches b ON b.id=ct.transmittal_batch_id WHERE ct.claim_id=? ORDER BY ct.id""", (claim_id,))
-    return render_template("claim_detail.html", c=c, files=files, track=track)
+    decisions = q("""SELECT d.*, u.username FROM claim_decisions d LEFT JOIN users u ON u.id=d.decided_by WHERE d.claim_id=? ORDER BY d.id""", (claim_id,))
+    payments = q("SELECT * FROM payments WHERE claim_id=? ORDER BY id", (claim_id,))
+    return render_template("claim_detail.html", c=c, files=files, track=track, decisions=decisions, payments=payments)
 
 
 @bp.route("/claims/<int:claim_id>/tracking")
 @login_required()
 def tracking_json(claim_id):
     c = get_claim_or_404(claim_id)
-    rows = q("SELECT status, action_date, note FROM claim_trackings WHERE claim_id=? ORDER BY id", (claim_id,))
-    created = next((r["action_date"] for r in rows if r["note"] == "created"), c["created_at"])
-    edited = [r["action_date"] for r in rows if r["note"] == "edited"]
-    sent = next((r["action_date"] for r in rows if r["status"] == "Outstanding"), None)
-    paid = next((r["action_date"] for r in rows if r["status"] == "Paid"), None)
+    rows = q("""SELECT ct.status s, ct.action_date w, ct.note n, u.username u FROM claim_trackings ct
+                LEFT JOIN users u ON u.id=ct.action_by_user_id WHERE ct.claim_id=? ORDER BY ct.id""", (claim_id,))
     return jsonify(status=c["status"], claim_no=c["claim_no"], patient=c["patient_name"],
-                   created=fdatetime(created), last_edited=fdatetime(edited[-1]) if edited else fdatetime(created),
-                   sent=fdatetime(sent) if sent else None, paid=fdatetime(paid) if paid else None)
+                   events=[dict(r, w=fdatetime(r["w"])) for r in rows])
 
 
 @bp.route("/files/<int:file_id>")
@@ -87,9 +85,14 @@ def download_zip(claim_id):
     return send_file(buf, as_attachment=True, download_name="%s_files.zip" % c["claim_no"], mimetype="application/zip")
 
 
-def save_uploads(claim_id, user_id, files):
-    """Store uploaded files with random names. Returns list of rejected original names."""
+def save_uploads(claim_id, user_id, files, doc_type="Other", supersede=False):
+    """Store uploaded files with random names. Returns list of rejected original names.
+
+    When supersede is set, uploading a file of a type marks previous current files of the
+    same type as superseded (replacement is traceable in the claim history).
+    """
     rejected = []
+    new_ids = []
     for f in files:
         if not f or not f.filename:
             continue
@@ -104,6 +107,11 @@ def save_uploads(claim_id, user_id, files):
             continue
         stored = secrets.token_hex(16) + "." + ext
         Path(current_app.config["UPLOAD_DIR"], stored).write_bytes(data)
-        get_db().execute("INSERT INTO claim_files(claim_id,original_name,stored_name,size_bytes,uploaded_by,uploaded_at) VALUES (?,?,?,?,?,?)",
-                         (claim_id, secure_filename(name) or "file." + ext, stored, len(data), user_id, now()))
+        cur = get_db().execute("INSERT INTO claim_files(claim_id,original_name,stored_name,size_bytes,doc_type,uploaded_by,uploaded_at) VALUES (?,?,?,?,?,?,?)",
+                               (claim_id, secure_filename(name) or "file." + ext, stored, len(data), doc_type, user_id, now()))
+        new_ids.append(cur.lastrowid)
+    if supersede and new_ids:
+        marks = ",".join("?" * len(new_ids))
+        get_db().execute(f"UPDATE claim_files SET superseded_at=? WHERE claim_id=? AND doc_type=? AND superseded_at IS NULL AND id NOT IN ({marks})",
+                         (now(), claim_id, doc_type, *new_ids))
     return rejected
