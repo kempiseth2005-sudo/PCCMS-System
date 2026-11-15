@@ -33,13 +33,12 @@
       <a href="{{ url_for('officer.audit_trail') }}" class="{{ 'on' if ep == 'officer.audit_trail' }}" title="{{ t('nav_audit') }}">{{ icon('audit') }}<span>{{ t('nav_audit') }}</span></a>
       {% else %}
       <div class="rail-grp">{{ t('nav_group_work') }}</div>
-      <a href="{{ url_for('clinic.home') }}" class="{{ 'on' if ep == 'clinic.home' }}" title="{{ t('nav_home') }}">{{ icon('dashboard') }}<span>{{ t('nav_home') }}</span></a>
+      <a href="{{ url_for('clinic.home') }}" class="{{ 'on' if ep == 'clinic.home' }}" title="{{ t('nav_dashboard') }}">{{ icon('dashboard') }}<span>{{ t('nav_dashboard') }}</span></a>
       <a href="{{ url_for('clinic.patients') }}" class="{{ 'on' if ep.startswith('clinic.patients') or ep.startswith('clinic.claim') or ep == 'common.claim_detail' }}" title="{{ t('nav_patients') }}">{{ icon('patients') }}<span>{{ t('nav_patients') }}</span>{% if nav_counts.get('action') %}<i class="cnt alert">{{ nav_counts.get('action') }}</i>{% endif %}</a>
       <a href="{{ url_for('clinic.documents') }}" class="{{ 'on' if ep == 'clinic.documents' }}" title="{{ t('nav_docs') }}">{{ icon('queue') }}<span>{{ t('nav_docs') }}</span></a>
       <div class="rail-grp">{{ t('nav_group_finance') }}</div>
       <a href="{{ url_for('clinic.payments') }}" class="{{ 'on' if ep == 'clinic.payments' }}" title="{{ t('nav_payment') }}">{{ icon('payments') }}<span>{{ t('nav_payment') }}</span></a>
       <a href="{{ url_for('clinic.batches') }}" class="{{ 'on' if ep in ('clinic.batches', 'clinic.slip') }}" title="{{ t('nav_batches') }}">{{ icon('audit') }}<span>{{ t('nav_batches') }}</span></a>
-      <a href="{{ url_for('clinic.analysis') }}" class="{{ 'on' if ep == 'clinic.analysis' }}" title="{{ t('nav_analysis') }}">{{ icon('chart') }}<span>{{ t('nav_analysis') }}</span></a>
       <div class="rail-grp">{{ t('nav_group_system') }}</div>
       <a href="{{ url_for('clinic.notifications') }}" class="{{ 'on' if ep == 'clinic.notifications' }}" title="{{ t('nav_notifications') }}">{{ icon('bell') }}<span>{{ t('nav_notifications') }}</span>{% if unread_count %}<i class="cnt alert">{{ unread_count }}</i>{% endif %}</a>
       {% endif %}

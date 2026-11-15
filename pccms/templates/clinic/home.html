@@ -1,20 +1,41 @@
 {% extends "base.html" %}
-{% from "_macros.html" import metric with context %}
-{% block title %}{{ t('nav_home') }}{% endblock %}
+{% from "_macros.html" import metric, chart with context %}
+{% block title %}{{ t('nav_dashboard') }}{% endblock %}
 {% block content %}
+<div class="pagehead">
+  <div><h1>{{ t('nav_dashboard') }}</h1><div class="muted">{{ t('home_welcome') }}, {{ g.user.clinic_name }}</div></div>
+  <form class="filters" method="get" style="margin:0"><div><label>{{ t('year') }}</label><select name="year" onchange="this.form.submit()"><option value="">{{ t('all') }}</option>{% for y in d.years %}<option {{ 'selected' if year == y }}>{{ y }}</option>{% endfor %}</select></div></form>
+</div>
+
+<div class="grid g4">
+  {{ metric('draft', t('Draft'), money(d.groups.draft.cents), d.groups.draft.count ~ ' ' ~ t('records')) }}
+  {{ metric('review', t('in_review'), money(d.groups.in_review.cents), d.groups.in_review.count ~ ' ' ~ t('records')) }}
+  {{ metric('approved', t('Approved'), money(d.groups.approved.cents), d.groups.approved.count ~ ' ' ~ t('records')) }}
+  {{ metric('paid', t('Paid'), money(d.groups.paid.cents), d.groups.paid.count ~ ' ' ~ t('records')) }}
+</div>
+<div class="grid g4">
+  {{ metric('', t('total_claims'), d.total_count, money(d.total_cents)) }}
+  {{ metric('', t('avg_claim'), money(d.avg_cents)) }}
+  {{ metric('', t('avg_settle'), (d.avg_settle_days ~ ' ' ~ t('days')) if d.avg_settle_days is not none else '—') }}
+  {{ metric('', t('aging'), d.aging, t('overdue_hint')) }}
+</div>
+{% if d.aging %}<div class="warn">⚠ {{ t('overdue_hint') }} <strong>({{ d.aging }})</strong> <a href="{{ url_for('clinic.documents') }}">{{ t('nav_docs') }} →</a></div>{% endif %}
+
+<div class="grid g2">
+  <div class="card"><h2>{{ t('monthly_amount') }}</h2>{{ chart('grouped', d.monthly, t('monthly_amount')) }}</div>
+  <div class="card"><h2>{{ t('by_claim_code') }}</h2>{{ chart('donut', d.by_type, t('by_claim_code')) }}</div>
+</div>
+<div class="grid g3">
+  <div class="card"><h2>{{ t('by_insured') }}</h2>{{ chart('hbars', d.by_insured, t('by_insured')) }}</div>
+  <div class="card"><h2>{{ t('top_diagnosis') }}</h2>{{ chart('hbars', d.by_diagnosis, t('top_diagnosis')) }}</div>
+  <div class="card"><h2>{{ t('by_gender') }}</h2>{{ chart('donut', d.by_gender, t('by_gender')) }}</div>
+</div>
+
 <section class="hero">
-  <div style="opacity:.85">{{ t('home_welcome') }}, {{ g.user.clinic_name }}</div>
   <h1>{{ company_name }}</h1>
   <p>{{ info.history }}</p>
 </section>
-<div class="grid g4" style="margin-bottom:1rem">
-  {{ metric('draft', t('Draft'), money(s.groups.draft.cents), s.groups.draft.count ~ ' ' ~ t('records')) }}
-  {{ metric('review', t('in_review'), money(s.groups.in_review.cents), s.groups.in_review.count ~ ' ' ~ t('records')) }}
-  {{ metric('approved', t('Approved'), money(s.groups.approved.cents), s.groups.approved.count ~ ' ' ~ t('records')) }}
-  {{ metric('paid', t('Paid'), money(s.groups.paid.cents), s.groups.paid.count ~ ' ' ~ t('records')) }}
-</div>
-{% if s.aging %}<div class="warn">⚠ {{ t('overdue_hint') }} <strong>({{ s.aging }})</strong> <a href="{{ url_for('clinic.documents') }}">{{ t('nav_docs') }} →</a></div>{% endif %}
-<div class="grid g2" style="margin-bottom:1rem">
+<div class="grid g2">
   <div class="card"><h2>{{ t('hotline') }}</h2><p style="font-size:1.4rem;font-weight:700;margin:0">{{ info.hotline }}</p><p class="muted">{{ t('headquarters') }}: {{ info.address }}</p>
     <h3>{{ t('services') }}</h3><p>{{ info.services }}</p></div>
   <div class="card"><h2>{{ t('policy_wording') }}</h2><p>{{ info.policy }}</p></div>

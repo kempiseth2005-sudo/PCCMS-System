@@ -314,8 +314,9 @@ def test_officer_views(app):
 def test_clinic_views(app):
     c = app.test_client(); login(c, "angkor", DEMO_CLINIC_PASSWORD)
     for url in ("/clinic/home", "/clinic/patients", "/clinic/patients?status=Paid&s=a", "/clinic/documents", "/clinic/payments",
-                "/clinic/notifications", "/clinic/batches", "/clinic/analysis", "/clinic/patients/new"):
+                "/clinic/notifications", "/clinic/batches", "/clinic/patients/new", "/clinic/home?year=2026"):
         assert c.get(url).status_code == 200, url
+    assert c.get("/clinic/analysis").status_code == 302          # merged into the dashboard
 
 
 def _submitted_claim(app, name):

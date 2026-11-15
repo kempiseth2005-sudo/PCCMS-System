@@ -42,8 +42,8 @@ S = {
  # nav
  "nav_dashboard": ("Dashboard", "ផ្ទាំងទិន្នន័យ"), "nav_clinics": ("Panel Clinics", "គ្លីនិកដៃគូ"),
  "nav_patients": ("Patient Information", "ព័ត៌មានអ្នកជំងឺ"), "nav_notifications": ("Notifications", "ការជូនដំណឹង"),
- "nav_home": ("Home", "ទំព័រដើម"), "nav_docs": ("Document to Insurance", "ឯកសារទៅក្រុមហ៊ុនធានារ៉ាប់រង"),
- "nav_payment": ("Payments received", "ប្រាក់ទឹកដែលបានទទួល"), "nav_analysis": ("Data Analysis", "ការវិភាគទិន្នន័យ"),
+ "nav_docs": ("Document to Insurance", "ឯកសារទៅក្រុមហ៊ុនធានារ៉ាប់រង"),
+ "nav_payment": ("Payments received", "ប្រាក់ទឹកដែលបានទទួល"),
  "nav_batches": ("Transmittal History", "ប្រវត្តិបញ្ជីបញ្ជូន"), "nav_settings": ("Company Info", "ព័ត៌មានក្រុមហ៊ុន"),
  "nav_audit": ("Audit Trail", "កំណត់ត្រាសវនកម្ម"),
  "nav_review": ("Claims Review", "ត្រួតពិនិត្យការទាមទារ"), "nav_payqueue": ("Payments to Clinics", "ទូទាត់ទៅគ្លីនិក"),

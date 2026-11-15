@@ -25,8 +25,8 @@ def cid():
 def home():
     info = {k: get_setting(k) for k in ("history", "hotline", "address", "services", "policy")}
     partners = q("SELECT clinic_name, clinic_code, city_province FROM clinics WHERE status='active' ORDER BY clinic_name")
-    summary = analytics(cid())
-    return render_template("clinic/home.html", info=info, partners=partners, s=summary)
+    year = request.args.get("year") or None
+    return render_template("clinic/home.html", info=info, partners=partners, d=analytics(cid(), year), year=year)
 
 
 # ------------------------------------------------------------ patient list
@@ -245,6 +245,5 @@ def notifications_read():
 # ------------------------------------------------------------ analysis
 @bp.route("/analysis")
 def analysis():
-    year = request.args.get("year") or None
-    d = analytics(cid(), year)
-    return render_template("clinic/analysis.html", d=d, year=year)
+    """Data Analysis now lives on the dashboard; keep the old URL working."""
+    return redirect(url_for("clinic.home", year=request.args.get("year") or None))

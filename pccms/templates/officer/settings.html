@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ t('nav_settings') }}{% endblock %}
 {% block content %}
-<div class="pagehead"><div><h1>{{ t('nav_settings') }}</h1><div class="muted">{{ t('home_welcome') }} → {{ t('nav_home') }} ({{ t('role_clinic') }})</div></div></div>
+<div class="pagehead"><div><h1>{{ t('nav_settings') }}</h1><div class="muted">{{ t('home_welcome') }} → {{ t('nav_dashboard') }} ({{ t('role_clinic') }})</div></div></div>
 <form method="post" class="card" style="max-width:760px">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% set labels = {'company_name': t('company_name'), 'history': t('company_history'), 'hotline': t('hotline'), 'address': t('headquarters'), 'services': t('services'), 'policy': t('policy_wording')} %}
