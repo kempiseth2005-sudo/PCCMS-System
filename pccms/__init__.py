@@ -51,13 +51,16 @@ def create_app(test_config=None):
     def inject():
         from flask import g
         unread = 0
+        nav_counts = {}
         if g.get("user") and g.user["role"] == "claims_officer":
             unread = core.q("SELECT COUNT(*) n FROM notifications WHERE audience='officer' AND is_read=0", one=True)["n"]
+            nav_counts = dict(core.q("""SELECT CASE WHEN status IN ('Submitted','Under Review') THEN 'review' ELSE 'pay' END k, COUNT(*) n
+                                        FROM claims WHERE status IN ('Submitted','Under Review','Approved') GROUP BY k"""))
         elif g.get("user") and g.user["role"] == "clinic_admin":
             unread = core.q("SELECT COUNT(*) n FROM notifications WHERE audience='clinic' AND clinic_id=? AND is_read=0",
                             (g.user["clinic_id"],), one=True)["n"]
         return dict(t=core.t, lang=core.lang(), csrf_token=core.csrf_token, money=core.money, fdate=core.fdate,
-                    fdatetime=core.fdatetime, unread_count=unread, STATUSES=core.STATUSES,
+                    fdatetime=core.fdatetime, unread_count=unread, nav_counts=nav_counts, STATUSES=core.STATUSES,
                     CLAIM_TYPES=core.CLAIM_TYPES, DOC_TYPES=core.DOC_TYPES, INSURED_COMPANIES=core.INSURED_COMPANIES,
                     company_name=core.get_setting("company_name", "Insurance Company"))
 

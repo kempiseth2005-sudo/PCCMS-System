@@ -1,0 +1,260 @@
+/* PCCMS Admin shell (claims officers only). Loaded after app.css and scoped to body.admin, so the partner
+   portal keeps its own look. Flat bordered surfaces, 6px radius, dense tables, collapsible left rail.
+   The brand teal (--brand, --brand2, --brand-soft) is inherited from app.css on purpose. */
+
+/* ---- tokens: neutrals lean toward the logo teal; status colors are separate from the brand accent ---- */
+body.admin{
+  --bg:#f3f6f5;--surface:#fff;--surface2:#eaf0ef;--solid:#fff;--text:#14231f;--muted:#566b66;--border:#d9e2e0;--line:#d9e2e0;
+  --shadow:none;--radius:6px;--blur:none;
+  --s-draft:#6b7c78;--s-sub:#2f6fb0;--s-rev:#6a4fc7;--s-info:#b36a00;--s-appr:#1f8a70;--s-rej:#b42318;--s-paid:#2f8f4e;
+  --s-draft-bg:#e8eeed;--s-sub-bg:#e1ecf8;--s-rev-bg:#ece7fa;--s-info-bg:#fbefd8;--s-appr-bg:#d9f1ea;--s-rej-bg:#fbe4e1;--s-paid-bg:#dcf2e3;
+  --rail-w:252px;--rail-w-min:64px;--top-h:48px;
+  background:var(--bg);font-size:.93rem;line-height:1.45;
+}
+[data-theme=dark] body.admin{
+  --on-status:#0d1716;
+  --bg:#0d1716;--surface:#13201e;--surface2:#1a2b28;--solid:#13201e;--text:#e3efec;--muted:#97b0aa;--border:#26383a;--line:#26383a;
+  --s-draft:#9db0ab;--s-sub:#7fb2ea;--s-rev:#b4a3f2;--s-info:#e8b45a;--s-appr:#5fd0b4;--s-rej:#ff8f84;--s-paid:#6fdc94;
+  --s-draft-bg:#22312f;--s-sub-bg:#17283c;--s-rev-bg:#251f45;--s-info-bg:#3a2c12;--s-appr-bg:#14372f;--s-rej-bg:#411c19;--s-paid-bg:#153523;
+}
+
+/* ---- flatten the glass ---- */
+body.admin{background:var(--bg);background-attachment:scroll}
+body.admin .card,body.admin .tablewrap,body.admin .form-sec,body.admin .menu-pop,body.admin dialog,body.admin .topbar,body.admin .btn{
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+body.admin .card{transition:none}body.admin .card:hover{transform:none}
+body.admin .card{padding:.9rem 1rem}
+body.admin .menu-pop{box-shadow:0 6px 20px rgba(0,0,0,.14)}
+body.admin .btn{border-radius:4px;padding:.38rem .8rem;font-weight:500}
+body.admin .btn.sm{padding:.2rem .55rem;font-size:.82rem}
+body.admin .btn.primary{background:var(--brand);border-color:var(--brand)}
+body.admin .btn:hover{background:var(--surface2)}body.admin .btn.primary:hover{background:var(--brand);filter:brightness(1.08)}
+body.admin input,body.admin select,body.admin textarea{background:var(--surface);border-radius:4px;padding:.4rem .6rem}
+body.admin input:focus,body.admin select:focus,body.admin textarea:focus{box-shadow:none;outline:2px solid var(--brand);outline-offset:1px}
+body.admin .seg{border-radius:4px}
+body.admin .seg a.on,body.admin .seg button.on{background:var(--brand)}
+body.admin .avatar{background:var(--brand-soft);color:var(--brand);width:30px;height:30px}
+body.admin .hero{border-radius:6px;box-shadow:none}
+body.admin .form-sec>h3,body.admin th{background:var(--surface2);color:var(--muted)}
+body.admin th{font-size:.72rem;letter-spacing:.06em;font-weight:500}
+body.admin th,body.admin td{padding:.42rem .7rem}
+body.admin td.num,body.admin th.num,body.admin .mono{font-variant-numeric:tabular-nums}
+body.admin tbody tr:hover{background:var(--surface2)}
+body.admin h1{font-size:1.3rem;font-weight:600}
+body.admin h2{font-size:1.02rem;font-weight:600}
+body.admin .metric .value{font-size:1.45rem;font-weight:600;font-variant-numeric:tabular-nums}
+body.admin .pagehead{margin-bottom:.8rem}
+
+/* ---- shell ---- */
+body.admin .app{grid-template-columns:var(--rail-w) minmax(0,1fr);transition:grid-template-columns .15s}
+body.admin .content{max-width:1800px;padding:1rem 1.25rem 1.5rem}
+body.admin .footer{padding:.6rem 1.25rem}
+body.admin .topbar{height:var(--top-h);padding:0 1rem;gap:.6rem;justify-content:flex-start}
+body.admin .topbar .spacer{flex:1}
+body.admin .topbar .lbl{font-size:.78rem}
+
+.ico{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- left rail: spacing, hierarchy, icon alignment, active state ---- */
+.rail{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;
+  padding:.9rem .65rem .5rem;position:sticky;top:0;height:100vh;overflow-y:auto;overflow-x:hidden;z-index:30}
+.rail-brand{display:flex;align-items:center;gap:.7rem;padding:.2rem .55rem 1rem;margin-bottom:.35rem;border-bottom:1px solid var(--border);
+  font-weight:600;color:var(--brand);line-height:1.2;min-height:56px}
+.rail-brand .logo{width:32px;height:32px;border-radius:6px;box-shadow:none}
+.rail-txt{min-width:0;font-size:.92rem}
+.rail-txt small{display:block;margin-top:.15rem;font-weight:500;color:var(--muted);font-size:.68rem;line-height:1.25;white-space:normal}
+.rail-nav{display:flex;flex-direction:column;gap:.2rem}
+.rail-grp{font-size:.66rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;
+  padding:1.15rem .8rem .4rem}
+.rail-nav>.rail-grp:first-child{padding-top:.5rem}
+.rail-nav a{position:relative;display:flex;align-items:center;gap:.7rem;min-height:38px;padding:0 .75rem;border-radius:6px;
+  color:var(--text);font-size:.9rem;font-weight:500;line-height:1.2;white-space:nowrap}
+.rail-nav a .ico{width:18px;height:18px;stroke-width:1.7;color:var(--muted);transition:color .15s ease}
+.rail-nav a span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rail-nav a:hover{background:var(--surface2);text-decoration:none}
+.rail-nav a:hover .ico{color:var(--text)}
+.rail-nav a.on{background:var(--brand-soft);color:var(--brand);font-weight:600;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 24%,transparent)}
+.rail-nav a.on .ico{color:var(--brand)}
+.rail-nav a:focus-visible,.rail-toggle:focus-visible,.top-menu:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.cnt{flex:none;margin-left:auto;min-width:22px;height:20px;padding:0 .4rem;display:inline-grid;place-items:center;border-radius:10px;
+  font-style:normal;font-size:.72rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;background:var(--surface2);color:var(--muted)}
+.rail-nav a.on .cnt{background:var(--brand);color:var(--brand-ink)}
+.cnt.alert,.rail-nav a.on .cnt.alert{background:var(--danger);color:#fff}
+.rail-toggle{margin-top:auto;display:flex;align-items:center;gap:.8rem;min-height:44px;border:0;border-top:1px solid var(--border);background:none;
+  color:var(--muted);font:inherit;font-size:.84rem;padding:0 .8rem;cursor:pointer;border-radius:0}
+.rail-toggle .ico{width:18px;height:18px;stroke-width:1.7}
+.rail-toggle:hover{color:var(--text)}
+.rail-scrim{display:none}
+.top-menu{display:none;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:4px;width:32px;height:30px;cursor:pointer;place-items:center}
+
+
+/* ---- rail width by viewport: >=1440 expanded, 1100-1439 collapsed; the officer can override either (data-rail) ---- */
+@media (min-width:1100px) and (max-width:1439.98px){
+  html:not([data-rail="expanded"]) body.admin .app{grid-template-columns:var(--rail-w-min) minmax(0,1fr)}
+  html:not([data-rail="expanded"]) body.admin .rail{padding-inline:.6rem}
+}
+@media (min-width:1440px){
+  html[data-rail="collapsed"] body.admin .app{grid-template-columns:var(--rail-w-min) minmax(0,1fr)}
+}
+@media (min-width:1100px){
+  html[data-rail="collapsed"] .rail-txt,html[data-rail="collapsed"] .rail-grp,html[data-rail="collapsed"] .rail-nav a span,
+  html[data-rail="collapsed"] .rail-toggle span{display:none}
+  html[data-rail="collapsed"] .rail-nav a,html[data-rail="collapsed"] .rail-toggle{justify-content:center}
+  html[data-rail="collapsed"] .rail-brand{padding-inline:0;justify-content:center}
+}
+@media (min-width:1100px) and (max-width:1439.98px){
+  html:not([data-rail="expanded"]) .rail-txt,html:not([data-rail="expanded"]) .rail-grp,html:not([data-rail="expanded"]) .rail-nav a span,
+  html:not([data-rail="expanded"]) .rail-toggle span{display:none}
+  html:not([data-rail="expanded"]) .rail-nav a,html:not([data-rail="expanded"]) .rail-toggle{justify-content:center}
+  html:not([data-rail="expanded"]) .rail-brand{padding-inline:0;justify-content:center}
+}
+
+/* ---- below 1100px: the rail becomes a drawer ---- */
+@media (max-width:1099.98px){
+  body.admin .app{grid-template-columns:minmax(0,1fr)}
+  body.admin .rail{position:fixed;left:0;top:0;bottom:0;width:256px;transform:translateX(-100%);transition:transform .18s;box-shadow:0 0 24px rgba(0,0,0,.25)}
+  body.admin.rail-open .rail{transform:none}
+  body.admin.rail-open .rail-scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:25}
+  .rail-toggle{display:none}
+  .top-menu{display:inline-grid}
+  body.admin .topbar .lbl{display:none}
+}
+@media (max-width:640px){body.admin .content{padding:.8rem}}
+/* collapsed rail: centred 40px icon buttons; counts become small corner badges */
+@media (min-width:1100px){
+  html[data-rail="collapsed"] .rail-nav a{padding:0;min-height:40px}
+  html[data-rail="collapsed"] .rail-nav a .cnt{position:absolute;top:3px;right:5px;min-width:16px;height:16px;padding:0 .25rem;font-size:.62rem;margin:0}
+}
+@media (min-width:1100px) and (max-width:1439.98px){
+  html:not([data-rail="expanded"]) .rail-nav a{padding:0;min-height:40px}
+  html:not([data-rail="expanded"]) .rail-nav a .cnt{position:absolute;top:3px;right:5px;min-width:16px;height:16px;padding:0 .25rem;font-size:.62rem;margin:0}
+}
+@media (prefers-reduced-motion:reduce){body.admin .app,body.admin .rail{transition:none}}
+@media print{.rail,.rail-scrim,.topbar{display:none!important}body.admin .app{grid-template-columns:1fr}}
+
+/* =====================================================================
+   Wide-screen spacing, flexible grids and page-switch animation
+   ===================================================================== */
+
+/* ---- more room: one vertical rhythm for every block on a page ---- */
+@media (min-width:641px){body.admin .content{padding:1.5rem 2rem 2.25rem}}
+body.admin .content{display:flex;flex-direction:column;gap:1.5rem}
+body.admin .content>*{margin:0!important}              /* the content gap replaces per-block margins */
+body.admin .grid{gap:1.5rem}
+body.admin .card{padding:1.15rem 1.3rem}
+body.admin .filters{gap:.75rem 1rem;margin:0}
+body.admin .pagehead{gap:1rem 1.5rem}
+body.admin th,body.admin td{padding:.55rem .9rem}
+body.admin .form-sec .body{column-gap:1.5rem}
+body.admin .form-sec>h3{padding:.7rem 1.2rem}
+body.admin .form-sec .body{padding:1.2rem}
+
+/* ---- flexible: grids reflow by available width, so 1440, 1920 and ultra-wide all fill sensibly ---- */
+body.admin .g2{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))}
+body.admin .g3{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+body.admin .g4{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+body.admin .filters>div{flex:1 1 150px;min-width:140px;max-width:320px}
+body.admin .filters .grow{flex:2 1 260px;max-width:none}
+
+/* ---- animated tab switching: content rises in with a stagger; leaving fades out first ---- */
+@keyframes page-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes bar-in{from{transform:scaleY(0);opacity:0}to{transform:none;opacity:1}}
+body.admin .content>*{animation:page-in .38s cubic-bezier(.2,.7,.2,1) both}
+body.admin .content>:nth-child(2){animation-delay:.05s}
+body.admin .content>:nth-child(3){animation-delay:.10s}
+body.admin .content>:nth-child(4){animation-delay:.15s}
+body.admin .content>:nth-child(5){animation-delay:.20s}
+body.admin .content>:nth-child(6){animation-delay:.25s}
+body.admin .content>:nth-child(n+7){animation-delay:.30s}
+body.admin .content{transition:opacity .15s ease,transform .15s ease}
+body.admin.page-leave .content{opacity:0;transform:translateY(-6px)}
+.rail-nav a{transition:background .15s ease,color .15s ease}
+.rail-nav a.on::before{content:"";position:absolute;left:-.65rem;top:20%;bottom:20%;width:3px;border-radius:0 3px 3px 0;background:var(--brand);animation:bar-in .3s .1s ease-out both;transform-origin:center}
+body.admin .app{transition:grid-template-columns .22s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){
+  body.admin .content>*,.rail-nav a.on::before{animation:none!important}
+  body.admin .content,body.admin .app,.rail-nav a{transition:none!important}
+  body.admin.page-leave .content{opacity:1;transform:none}
+}
+
+/* =====================================================================
+   Phase 2 components (officer pages only): status pill, KPI tile, panel, pipeline, age
+   ===================================================================== */
+
+/* ---- status pill: one colour per claim status, same on every page ---- */
+body.admin .pill{display:inline-block;padding:0 .5rem;line-height:20px;border-radius:3px;font-size:.72rem;font-weight:600;
+  letter-spacing:.01em;white-space:nowrap;border:0;background:var(--s-draft-bg);color:var(--s-draft)}
+body.admin .pill.Draft,body.admin .pill.inactive{background:var(--s-draft-bg);color:var(--s-draft);border:0}
+body.admin .pill.Submitted{background:var(--s-sub-bg);color:var(--s-sub)}
+body.admin .pill.Under-Review{background:var(--s-rev-bg);color:var(--s-rev)}
+body.admin .pill.Info-Required,body.admin .pill.pendingreq{background:var(--s-info-bg);color:var(--s-info)}
+body.admin .pill.Approved{background:var(--s-appr-bg);color:var(--s-appr)}
+body.admin .pill.Rejected,body.admin .pill.rejected{background:var(--s-rej-bg);color:var(--s-rej)}
+body.admin .pill.Paid,body.admin .pill.active,body.admin .pill.approved{background:var(--s-paid-bg);color:var(--s-paid)}
+body.admin h1 .pill{vertical-align:middle;margin-left:.4rem;line-height:22px;font-size:.78rem}
+
+/* ---- KPI tile (the metric macro): flat, status-coloured top edge ---- */
+body.admin .metric{padding:1rem 1.2rem;background:var(--surface);border-top:3px solid var(--border);display:flex;flex-direction:column;gap:.15rem}
+body.admin .metric.reserve{background:var(--surface);border-top-color:var(--brand)}
+body.admin .metric.review{border-top-color:var(--s-rev)}
+body.admin .metric.approved{border-top-color:var(--s-appr)}
+body.admin .metric.paid{border-top-color:var(--s-paid)}
+body.admin .metric.pending{border-top-color:var(--s-info)}
+body.admin .metric.outstanding{border-top-color:var(--s-sub)}
+body.admin .metric.draft{border-top-color:var(--s-draft)}
+body.admin .metric .label{font-size:.76rem;font-weight:500;color:var(--muted)}
+body.admin .metric .value{font-size:1.6rem;line-height:1.2;margin:0}
+body.admin .metric .sub{font-size:.78rem;line-height:1.35}
+
+/* ---- panel: a titled block; the building block for dashboard sections ---- */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);min-width:0}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1.2rem;border-bottom:1px solid var(--border)}
+.panel-h h2{margin:0;font-size:.95rem}
+.panel-h a{font-size:.82rem;font-weight:500}
+.panel-b{padding:1.1rem 1.2rem}
+
+/* ---- pipeline: stacked status bar with a legend ---- */
+.st-Draft{--c:var(--s-draft)}.st-Submitted{--c:var(--s-sub)}.st-Under-Review{--c:var(--s-rev)}.st-Info-Required{--c:var(--s-info)}
+.st-Approved{--c:var(--s-appr)}.st-Rejected{--c:var(--s-rej)}.st-Paid{--c:var(--s-paid)}
+.pipe-hint{margin:0 0 .9rem;font-size:.85rem;color:var(--muted);max-width:80ch}
+.pipe{display:flex;gap:3px;height:34px}
+.pipe i{font-style:normal;display:flex;align-items:center;justify-content:center;flex:var(--n) 1 0;min-width:28px;border-radius:4px;background:var(--c);transition:filter .15s ease}
+.pipe i b{font-size:.8rem;font-weight:600;color:var(--on-status,#fff);font-variant-numeric:tabular-nums}
+.pipe i:hover{filter:brightness(1.12)}
+.pipe-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin-top:1.1rem}
+.pipe-legend>div{border-top:3px solid var(--c);padding:.55rem .1rem 0;display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.pl-name{display:flex;align-items:center;font-size:.8rem;font-weight:500;color:var(--muted)}
+.pl-name em{display:none}
+.pl-count{font-size:1.35rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.pl-sub{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---- waiting time ---- */
+.age{font-variant-numeric:tabular-nums;white-space:nowrap}
+.age.hot{color:var(--s-rej);font-weight:600}
+
+/* ---- tables: compact cells; the last (actions) column stays reachable when a table scrolls sideways ---- */
+body.admin .tablewrap th,body.admin .tablewrap td{padding:.5rem .7rem}
+body.admin .tablewrap th:last-child,body.admin .tablewrap td:last-child{position:sticky;right:0;background:var(--surface);box-shadow:-1px 0 0 var(--border)}
+body.admin .tablewrap th:last-child{background:var(--surface2)}
+body.admin .tablewrap tbody tr:hover td:last-child{background:var(--surface2)}
+
+/* ---- bare block: a titled section with no frame (used for the status bar) ---- */
+.bare{min-width:0}
+.bare>h2{margin:0 0 .5rem;font-size:1rem}
+
+/* ---- top bar: page name on the left; language, theme and alerts as icon buttons on the right ---- */
+.top-title{font-size:1.05rem;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{position:relative;flex:none;width:36px;height:36px;display:inline-grid;place-items:center;border-radius:50%;border:0;padding:0;
+  background:transparent;color:var(--muted);cursor:pointer;transition:background .15s ease,color .15s ease}
+.icon-btn:hover{background:var(--surface2);color:var(--text);text-decoration:none}
+.icon-btn:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.icon-btn .ico{width:19px;height:19px}
+.icon-btn .flag{width:30px;height:30px;display:block;color:var(--muted)}
+.icon-btn:hover .flag{color:var(--text)}
+.theme-btn .ico{transition:transform .25s ease}
+.theme-btn:hover .ico{transform:rotate(18deg)}
+[data-theme=dark] .theme-btn .ico-moon,html:not([data-theme=dark]) .theme-btn .ico-sun{display:none}   /* show the icon you will switch to */
+.bell-n{position:absolute;top:2px;right:1px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--danger);color:#fff;
+  font-style:normal;font-size:.64rem;font-weight:600;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.theme-btn .ico,.icon-btn{transition:none}.theme-btn:hover .ico{transform:none}}

@@ -14,6 +14,11 @@
     $$("[data-theme-btn]").forEach(function (b) { b.classList.toggle("on", b.dataset.themeBtn === t); });
   }
   $$("[data-theme-btn]").forEach(function (b) { b.addEventListener("click", function () { setTheme(b.dataset.themeBtn); }); });
+  $$("[data-theme-toggle]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+  });
   setTheme(document.documentElement.getAttribute("data-theme") || "light");
 
   // ---- dropdown menus
@@ -146,4 +151,41 @@
     h.classList.add("chart");
     ({ grouped: groupedBars, hbars: hbars, donut: donut })[h.dataset.chart](h, data, L);
   });
+
+  // ---- admin shell: collapsible rail (>=1100px), drawer (<1100px)
+  var rail = $("#rail");
+  if (rail) {
+    var root = document.documentElement;
+    var wide = function () { return window.matchMedia("(min-width:1440px)").matches; };
+    var desktop = function () { return window.matchMedia("(min-width:1100px)").matches; };
+    var isCollapsed = function () {
+      var r = root.getAttribute("data-rail");
+      return r ? r === "collapsed" : !wide();
+    };
+    $$("[data-rail-toggle]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var next = isCollapsed() ? "expanded" : "collapsed";
+        root.setAttribute("data-rail", next);
+        try { localStorage.setItem("pccms-rail", next); } catch (e) {}
+      });
+    });
+    var drawer = function (open) { document.body.classList.toggle("rail-open", open); };
+    $$("[data-rail-open]").forEach(function (b) { b.addEventListener("click", function () { drawer(true); }); });
+    $$("[data-rail-close]").forEach(function (b) { b.addEventListener("click", function () { drawer(false); }); });
+    rail.addEventListener("click", function (e) { if (e.target.closest("a") && !desktop()) drawer(false); });
+    // Animated tab switch: fade the page out, then follow the link (entrance is CSS-only on the next page).
+    var calm = window.matchMedia("(prefers-reduced-motion:reduce)");
+    rail.addEventListener("click", function (e) {
+      var a = e.target.closest(".rail-nav a");
+      if (!a || calm.matches || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (a.origin !== location.origin || a.href === location.href) return;
+      e.preventDefault();
+      document.body.classList.add("page-leave");
+      setTimeout(function () { location.href = a.href; }, 150);
+    });
+    window.addEventListener("pageshow", function () { document.body.classList.remove("page-leave"); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") drawer(false);
+    });
+  }
 })();

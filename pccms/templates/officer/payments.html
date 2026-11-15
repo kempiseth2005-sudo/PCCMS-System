@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import pager, pill with context %}
+{% from "_macros.html" import pager, pill, age with context %}
 {% block title %}{{ t('payqueue_title') }}{% endblock %}
 {% block content %}
 <div class="pagehead"><div><h1>{{ t('payqueue_title') }}</h1><div class="muted">{{ t('payqueue_help') }}</div></div></div>
@@ -15,8 +15,8 @@
     <tbody>{% for r in rows %}<tr>
       <td><input type="checkbox" name="claim_id" value="{{ r.id }}" data-amount="{{ r.remaining_cents }}"></td>
       <td class="nowrap"><a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ r.claim_no }}</a></td><td>{{ r.clinic_name }}</td><td>{{ r.patient_name }}</td>
-      <td class="num">{{ money(r.amount_cents) }}</td><td class="num">{{ money(r.paid_cents) }}</td><td class="num"><strong>{{ money(r.remaining_cents) }}</strong></td>
-      <td class="nowrap">{{ (r.waiting_days or 0) }} {{ t('days') }}{% if (r.waiting_days or 0) > 30 %} <span class="pill Info-Required">{{ t('overdue') }}</span>{% endif %}</td>
+      <td class="num">{{ money(r.payable_cents) }}</td><td class="num">{{ money(r.paid_cents) }}</td><td class="num"><strong>{{ money(r.remaining_cents) }}</strong></td>
+      <td class="nowrap">{{ age(r.waiting_days, 30) }}{% if (r.waiting_days or 0) > 30 %} <span class="pill Info-Required">{{ t('overdue') }}</span>{% endif %}</td>
       <td><a class="btn sm" href="{{ url_for('officer.claim_review', claim_id=r.id) }}">{{ t('view') }}</a></td>
     </tr>{% else %}<tr><td colspan="9" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
   {% if rows %}

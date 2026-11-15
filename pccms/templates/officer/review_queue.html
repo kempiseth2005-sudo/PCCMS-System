@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import pager, pill with context %}
+{% from "_macros.html" import pager, pill, age with context %}
 {% block title %}{{ t('review_queue_title') }}{% endblock %}
 {% block content %}
 <div class="pagehead"><div><h1>{{ t('review_queue_title') }}</h1><div class="muted">{{ t('review_queue_help') }}</div></div></div>
@@ -16,7 +16,7 @@
     <td class="nowrap"><a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ r.claim_no }}</a></td><td>{{ r.clinic_name }}</td><td>{{ r.insured_name }}</td><td>{{ r.patient_name }}</td>
     <td class="nowrap">{{ fdate(r.admit_date) }}</td><td class="num">{{ money(r.amount_cents) }}</td>
     <td>{% if r.n_files %}📎 {{ r.n_files }}{% else %}<span class="pill Rejected">{{ t('no_files') }}</span>{% endif %}</td>
-    <td class="nowrap">{{ (r.waiting_days or 0) }} {{ t('days') }}{% if (r.waiting_days or 0) > 14 %} <span class="pill Info-Required">{{ t('overdue') }}</span>{% endif %}</td>
+    <td class="nowrap">{{ age(r.waiting_days, 14) }}{% if (r.waiting_days or 0) > 14 %} <span class="pill Info-Required">{{ t('overdue') }}</span>{% endif %}</td>
     <td>{{ pill(r.status) }}</td>
     <td><a class="btn sm primary" href="{{ url_for('officer.claim_review', claim_id=r.id) }}">{{ t('review_btn') }}</a></td>
   </tr>{% else %}<tr><td colspan="10" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
