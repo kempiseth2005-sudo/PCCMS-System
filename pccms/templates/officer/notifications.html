@@ -6,7 +6,7 @@
   <form method="post" action="{{ url_for('officer.notifications_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">{{ t('mark_read') }}</button></form></div>
 <form class="filters" method="get">
   <div><label>{{ t('type') }}</label><select name="type"><option value="">{{ t('all') }}</option>
-    {% for k in ('record_created','document_submitted','payment_received','password_request') %}<option value="{{ k }}" {{ 'selected' if args.get('type') == k }}>{{ t(k) }}</option>{% endfor %}</select></div>
+    {% for k in types %}<option value="{{ k }}" {{ 'selected' if args.get('type') == k }}>{{ t(k) }}</option>{% endfor %}</select></div>
   <div><label>{{ t('by_clinic') }}</label><select name="clinic"><option value="">{{ t('all') }}</option>{% for c in clinics %}<option value="{{ c.id }}" {{ 'selected' if args.get('clinic') == c.id|string }}>{{ c.clinic_name }}</option>{% endfor %}</select></div>
   <label class="check" style="padding-bottom:.5rem"><input type="checkbox" name="unread" value="1" {{ 'checked' if args.get('unread') }}> {{ t('unread') }}</label>
   <button class="btn primary">{{ t('filter') }}</button>

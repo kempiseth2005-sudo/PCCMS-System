@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill with context %}
+{% block title %}{{ t('review_title') }} · {{ c.claim_no }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ c.claim_no }} {{ pill(c.status) }}</h1>
+  <div class="muted">{{ c.clinic_name }} ({{ c.clinic_code }}){% if c.submitted_at %} · {{ t('sent_docs_on') }}: {{ fdatetime(c.submitted_at) }}{% endif %}</div></div>
+  <div><a class="btn" href="{{ url_for('officer.review_queue') }}">{{ t('back') }}</a> <a class="btn" href="{{ url_for('common.claim_detail', claim_id=c.id) }}">{{ t('view') }}</a></div></div>
+
+{% if info %}<div class="warn"><strong>{{ t('info_requested_by') }}:</strong> {{ info.reason }} <span class="muted">({{ fdatetime(info.decided_at) }}{% if info.username %} · {{ info.username }}{% endif %})</span></div>{% endif %}
+{% if c.status == 'Rejected' %}<div class="warn"><strong>{{ t('claim_rejected') }}.</strong> {{ (decisions[-1].reason if decisions else '') }}</div>{% endif %}
+
+<div class="grid g2">
+  <div>
+    <div class="card"><h2>{{ t('claim_details') }}</h2><table>
+      {% for label, val in [('insured_name', c.insured_name), ('patient_name', c.patient_name), ('sex', t(c.gender)), ('age', c.age), ('diagnosis', c.diagnosis), ('claim_code', c.claim_type),
+          ('contact_number', c.contact_number), ('admit_date', fdate(c.admit_date)), ('discharge_date', fdate(c.discharge_date)), ('amount', money(c.amount_cents)), ('remark', c.remark or '—')] %}
+      <tr><th style="width:38%">{{ t(label) }}</th><td>{{ val }}</td></tr>{% endfor %}
+      {% if c.paid_cents %}<tr><th>{{ t('paid_so_far') }}</th><td>{{ money(c.paid_cents) }} · {{ t('remaining') }}: {{ money(c.amount_cents - c.paid_cents) }}</td></tr>{% endif %}
+    </table></div>
+    <div class="card" style="margin-top:1rem"><h2>{{ t('files') }}</h2>
+      {% for f in files %}<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--border);{{ 'opacity:.55' if f.superseded_at }}">
+        <span>📎 {{ f.original_name }} <span class="muted">({{ t(f.doc_type) }}{% if f.superseded_at %} · {{ t('replaced') }}{% endif %})</span></span>
+        <a class="btn sm" href="{{ url_for('common.download_file', file_id=f.id) }}">{{ t('download') }}</a></div>
+      {% else %}<div class="muted">{{ t('no_files') }}</div>{% endfor %}
+      {% if files|length > 1 %}<p><a class="btn" href="{{ url_for('common.download_zip', claim_id=c.id) }}">{{ t('download_all') }}</a></p>{% endif %}</div>
+    {% if payments %}
+    <div class="card" style="margin-top:1rem"><h2>{{ t('payments_history') }}</h2><table>
+      <thead><tr><th>{{ t('payment_date') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('reference') }}</th><th>{{ t('recorded_by') }}</th></tr></thead>
+      <tbody>{% for p in payments %}<tr><td class="nowrap">{{ fdate(p.payment_date) }}</td><td class="num">{{ money(p.amount_cents) }}</td><td>{{ p.reference or '—' }}</td><td>{{ p.username or '—' }}</td></tr>{% endfor %}</tbody></table></div>
+    {% endif %}
+  </div>
+  <div>
+    {% if c.status in ('Submitted', 'Under Review') %}
+    <div class="card" style="margin-bottom:1rem"><h2>{{ t('decision') }}</h2>
+      {% if c.status == 'Submitted' %}
+      <form method="post" action="{{ url_for('officer.claim_decision', claim_id=c.id) }}" style="margin-bottom:1rem">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn" name="action" value="start_review">{{ t('start_review') }}</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('officer.claim_decision', claim_id=c.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="reason">{{ t('reason') }}</label><textarea id="reason" name="reason" rows="3" maxlength="1000"></textarea></div>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+          <button class="btn primary" name="action" value="approve">{{ t('approve') }}</button>
+          <button class="btn" name="action" value="request_info">{{ t('request_info') }}</button>
+          <button class="btn danger" name="action" value="reject">{{ t('reject') }}</button>
+        </div>
+      </form></div>
+    {% elif c.status == 'Info Required' %}
+      <div class="note" style="margin-bottom:1rem">{{ t('waiting_clinic') }}</div>
+    {% elif c.status == 'Approved' %}
+    <div class="card" style="margin-bottom:1rem"><h2>{{ t('record_payment') }}</h2>
+      <p class="muted">{{ t('paid_so_far') }}: <strong>{{ money(c.paid_cents) }}</strong> · {{ t('remaining') }}: <strong>{{ money(c.amount_cents - c.paid_cents) }}</strong></p>
+      <form method="post" action="{{ url_for('officer.claim_payment', claim_id=c.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="amount">{{ t('amount') }}</label><input id="amount" name="amount" inputmode="decimal" placeholder="0.00" required></div>
+        <div class="field"><label for="payment_date">{{ t('payment_date') }}</label><input id="payment_date" type="date" name="payment_date" value="{{ today }}"></div>
+        <div class="field"><label for="reference">{{ t('reference') }}</label><input id="reference" name="reference" maxlength="100"></div>
+        <button class="btn primary">{{ t('record_payment') }}</button>
+      </form></div>
+    {% elif c.status == 'Paid' %}
+      <div class="note" style="margin-bottom:1rem">{{ t('Paid') }} — {{ money(c.paid_cents) }}</div>
+    {% endif %}
+    <div class="card"><h2>{{ t('decision_history') }}</h2><ul class="timeline">
+      {% for d in decisions %}<li class="done"><strong>{{ t(d.action) }}</strong>{% if d.reason %} — {{ d.reason }}{% endif %}
+        <div class="muted">{{ fdatetime(d.decided_at) }}{% if d.username %} · {{ d.username }}{% endif %}</div></li>
+      {% else %}<li class="muted" style="border:0;list-style:none">{{ t('no_decisions') }}</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

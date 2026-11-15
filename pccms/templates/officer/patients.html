@@ -15,11 +15,12 @@
   <button class="btn primary">{{ t('filter') }}</button><a class="btn" href="{{ url_for('officer.patients') }}">{{ t('reset') }}</a>
 </form>
 <div class="tablewrap"><table>
-  <thead><tr><th>{{ t('claim_no') }}</th><th>{{ t('clinic') }}</th><th>{{ t('insured_name') }}</th><th>{{ t('patient_name') }}</th><th>{{ t('sex') }}/{{ t('age') }}</th><th>{{ t('diagnosis') }}</th><th>{{ t('claim_code') }}</th><th>{{ t('admit_date') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('status') }}</th><th>{{ t('files') }}</th></tr></thead>
+  <thead><tr><th>{{ t('claim_no') }}</th><th>{{ t('clinic') }}</th><th>{{ t('insured_name') }}</th><th>{{ t('patient_name') }}</th><th>{{ t('sex') }}/{{ t('age') }}</th><th>{{ t('diagnosis') }}</th><th>{{ t('claim_code') }}</th><th>{{ t('admit_date') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('status') }}</th><th>{{ t('files') }}</th><th>{{ t('actions') }}</th></tr></thead>
   <tbody>{% for r in rows %}<tr>
     <td class="nowrap"><a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ r.claim_no }}</a></td><td>{{ r.clinic_name }}</td><td>{{ r.insured_name }}</td><td>{{ r.patient_name }}</td>
     <td>{{ t(r.gender) }}, {{ r.age }}</td><td>{{ r.diagnosis }}</td><td>{{ r.claim_type }}</td><td class="nowrap">{{ fdate(r.admit_date) }}</td><td class="num">{{ money(r.amount_cents) }}</td><td>{{ pill(r.status) }}</td>
     <td>{% if r.n_files %}<a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">📎 {{ r.n_files }}</a>{% else %}—{% endif %}</td>
-  </tr>{% else %}<tr><td colspan="11" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
+    <td class="nowrap">{% if r.status in ('Submitted', 'Under Review', 'Info Required', 'Approved') %}<a class="btn sm primary" href="{{ url_for('officer.claim_review', claim_id=r.id) }}">{{ t('review_btn') }}</a>{% else %}—{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="12" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
 {{ pager(pg, 'officer.patients', args) }}
 {% endblock %}

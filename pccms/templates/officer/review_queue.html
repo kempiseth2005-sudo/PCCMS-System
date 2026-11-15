@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager, pill with context %}
+{% block title %}{{ t('review_queue_title') }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ t('review_queue_title') }}</h1><div class="muted">{{ t('review_queue_help') }}</div></div></div>
+<form class="filters" method="get">
+  <div class="grow"><label>{{ t('search') }}</label><input name="s" value="{{ args.get('s','') }}" placeholder="{{ t('search_patient') }}"></div>
+  <div><label>{{ t('clinic') }}</label><select name="clinic"><option value="">{{ t('all') }}</option>{% for c in clinics %}<option value="{{ c.id }}" {{ 'selected' if args.get('clinic') == c.id|string }}>{{ c.clinic_name }}</option>{% endfor %}</select></div>
+  <div><label>{{ t('status') }}</label><select name="status"><option value="">{{ t('all') }}</option>
+    {% for s in review_statuses %}<option value="{{ s }}" {{ 'selected' if args.get('status') == s }}>{{ t(s) }}</option>{% endfor %}</select></div>
+  <button class="btn primary">{{ t('filter') }}</button><a class="btn" href="{{ url_for('officer.review_queue') }}">{{ t('reset') }}</a>
+</form>
+<div class="tablewrap"><table>
+  <thead><tr><th>{{ t('claim_no') }}</th><th>{{ t('clinic') }}</th><th>{{ t('insured_name') }}</th><th>{{ t('patient_name') }}</th><th>{{ t('admit_date') }}</th><th class="num">{{ t('amount') }}</th><th>{{ t('files') }}</th><th>{{ t('waiting') }}</th><th>{{ t('status') }}</th><th>{{ t('actions') }}</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td class="nowrap"><a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ r.claim_no }}</a></td><td>{{ r.clinic_name }}</td><td>{{ r.insured_name }}</td><td>{{ r.patient_name }}</td>
+    <td class="nowrap">{{ fdate(r.admit_date) }}</td><td class="num">{{ money(r.amount_cents) }}</td>
+    <td>{% if r.n_files %}📎 {{ r.n_files }}{% else %}<span class="pill Rejected">{{ t('no_files') }}</span>{% endif %}</td>
+    <td class="nowrap">{{ (r.waiting_days or 0) }} {{ t('days') }}{% if (r.waiting_days or 0) > 14 %} <span class="pill Info-Required">{{ t('overdue') }}</span>{% endif %}</td>
+    <td>{{ pill(r.status) }}</td>
+    <td><a class="btn sm primary" href="{{ url_for('officer.claim_review', claim_id=r.id) }}">{{ t('review_btn') }}</a></td>
+  </tr>{% else %}<tr><td colspan="10" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(pg, 'officer.review_queue', args) }}
+{% endblock %}

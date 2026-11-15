@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager, pill with context %}
+{% block title %}{{ t('payqueue_title') }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ t('payqueue_title') }}</h1><div class="muted">{{ t('payqueue_help') }}</div></div></div>
+<form class="filters" method="get">
+  <div class="grow"><label>{{ t('search') }}</label><input name="s" value="{{ args.get('s','') }}" placeholder="{{ t('search_patient') }}"></div>
+  <div><label>{{ t('clinic') }}</label><select name="clinic"><option value="">{{ t('all') }}</option>{% for c in clinics %}<option value="{{ c.id }}" {{ 'selected' if args.get('clinic') == c.id|string }}>{{ c.clinic_name }}</option>{% endfor %}</select></div>
+  <button class="btn primary">{{ t('filter') }}</button><a class="btn" href="{{ url_for('officer.payment_queue') }}">{{ t('reset') }}</a>
+</form>
+<form method="post" id="batch-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="tablewrap"><table>
+    <thead><tr><th><input type="checkbox" id="select-all" aria-label="{{ t('select_all') }}"></th><th>{{ t('claim_no') }}</th><th>{{ t('clinic') }}</th><th>{{ t('patient_name') }}</th><th class="num">{{ t('amount') }}</th><th class="num">{{ t('paid_so_far') }}</th><th class="num">{{ t('remaining') }}</th><th>{{ t('waiting') }}</th><th>{{ t('actions') }}</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td><input type="checkbox" name="claim_id" value="{{ r.id }}" data-amount="{{ r.remaining_cents }}"></td>
+      <td class="nowrap"><a href="{{ url_for('common.claim_detail', claim_id=r.id) }}">{{ r.claim_no }}</a></td><td>{{ r.clinic_name }}</td><td>{{ r.patient_name }}</td>
+      <td class="num">{{ money(r.amount_cents) }}</td><td class="num">{{ money(r.paid_cents) }}</td><td class="num"><strong>{{ money(r.remaining_cents) }}</strong></td>
+      <td class="nowrap">{{ (r.waiting_days or 0) }} {{ t('days') }}{% if (r.waiting_days or 0) > 30 %} <span class="pill Info-Required">{{ t('overdue') }}</span>{% endif %}</td>
+      <td><a class="btn sm" href="{{ url_for('officer.claim_review', claim_id=r.id) }}">{{ t('view') }}</a></td>
+    </tr>{% else %}<tr><td colspan="9" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
+  {% if rows %}
+  <div class="card" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;justify-content:space-between">
+    <div><strong>{{ t('selected') }}: <span id="sel-count">0</span></strong> · {{ t('total') }}: <strong id="sel-total">$0.00</strong></div>
+    <div style="display:flex;gap:.7rem;align-items:flex-end;flex-wrap:wrap">
+      <div><label for="payment_date">{{ t('payment_date') }}</label><input id="payment_date" type="date" name="payment_date" value="{{ today }}"></div>
+      <div><label for="reference">{{ t('reference') }}</label><input id="reference" name="reference" maxlength="100"></div>
+      <button class="btn primary" id="batch-go" disabled>{{ t('record_payments_batch') }}</button></div>
+  </div>{% endif %}
+</form>
+{{ pager(pg, 'officer.payment_queue', args) }}
+
+<h2 style="margin-top:1.5rem">{{ t('recent_pay_batches') }}</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>{{ t('batch_no') }}</th><th>{{ t('clinic') }}</th><th class="num">{{ t('records') }}</th><th class="num">{{ t('total') }}</th><th>{{ t('date') }}</th><th></th></tr></thead>
+  <tbody>{% for b in batches %}<tr><td><strong>{{ b.batch_no }}</strong></td><td>{{ b.clinic_name }}</td><td class="num">{{ b.claim_count }}</td><td class="num">{{ money(b.total_cents) }}</td>
+    <td class="nowrap">{{ fdatetime(b.created_at) }}</td><td><a class="btn sm" target="_blank" href="{{ url_for('officer.slip', batch_id=b.id) }}">{{ t('print') }}</a></td></tr>
+  {% else %}<tr><td colspan="6" class="empty">{{ t('none') }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,4 +1,4 @@
-"""Medical Claims Officer area: clinics, patient list, notifications, dashboard, settings, audit."""
+"""Medical Claims Officer area: clinics, claim review & decisions, payments, patient list, notifications, dashboard, settings, audit."""
 import csv
 import io
 import secrets
@@ -7,11 +7,15 @@ import string
 from flask import Blueprint, Response, abort, g, redirect, render_template, request, url_for
 from werkzeug.security import generate_password_hash
 
-from .core import (CLAIM_TYPES, EMAIL_RE, PHONE_RE, STATUSES, USERNAME_RE, audit, fdate, flash_t, get_db, login_required,
-                   money, now, page_arg, paginate, password_problem, q)
-from .services import analytics, notify
+from .core import (CLAIM_TYPES, EMAIL_RE, NEEDS_DECISION, PHONE_RE, STATUSES, USERNAME_RE, audit, fdate, flash_t, get_db,
+                   login_required, money, now, page_arg, paginate, parse_amount, password_problem, q, today, valid_date)
+from .services import analytics, decide, notify, pay_batch, record_payment
+from .views_common import get_claim_or_404
 
 bp = Blueprint("officer", __name__, url_prefix="/officer")
+
+REVIEW_STATUSES = ("Submitted", "Under Review", "Info Required")
+OFFICER_NOTIF_TYPES = ("record_created", "document_submitted", "resubmitted", "password_request")
 
 
 @bp.before_request
@@ -63,7 +67,7 @@ def clinics():
     total = q(f"SELECT COUNT(*) n FROM clinics c WHERE {w}", args, one=True)["n"]
     pg = paginate(total, page_arg())
     rows = q(f"""SELECT c.*, (SELECT COUNT(*) FROM claims WHERE clinic_id=c.id) n_claims,
-                 (SELECT COALESCE(SUM(amount_cents),0) FROM claims WHERE clinic_id=c.id AND status IN ('Pending','Outstanding')) open_cents
+                 (SELECT COALESCE(SUM(amount_cents),0) FROM claims WHERE clinic_id=c.id AND status IN ('Draft','Submitted','Under Review','Info Required','Approved')) open_cents
                  FROM clinics c WHERE {w} ORDER BY c.clinic_code LIMIT ? OFFSET ?""", (*args, pg["per_page"], pg["offset"]))
     return render_template("officer/clinics.html", rows=rows, pg=pg, s=s, st=st)
 
@@ -180,10 +184,132 @@ def patients():
     w, a = _claim_filters()
     total_row = q(f"SELECT COUNT(*) n, COALESCE(SUM(amount_cents),0) s FROM claims c WHERE {w}", a, one=True)
     pg = paginate(total_row["n"], page_arg())
-    rows = q(f"""SELECT c.*, cl.clinic_name, (SELECT COUNT(*) FROM claim_files f WHERE f.claim_id=c.id) n_files
+    rows = q(f"""SELECT c.*, cl.clinic_name, (SELECT COUNT(*) FROM claim_files f WHERE f.claim_id=c.id AND f.superseded_at IS NULL) n_files
                  FROM claims c JOIN clinics cl ON cl.id=c.clinic_id WHERE {w} ORDER BY c.id DESC LIMIT ? OFFSET ?""", (*a, pg["per_page"], pg["offset"]))
     return render_template("officer/patients.html", rows=rows, pg=pg, total_cents=total_row["s"], clinics=q("SELECT id, clinic_name FROM clinics ORDER BY clinic_name"),
                            args=request.args)
+
+
+# ------------------------------------------------------------ claim review & decisions
+@bp.route("/review")
+def review_queue():
+    a = request.args
+    where, args = [], []
+    st = a.get("status")
+    if st in REVIEW_STATUSES:
+        where.append("c.status=?"); args.append(st)
+    else:
+        where.append("c.status IN ('Submitted','Under Review','Info Required')")
+    if a.get("clinic", type=int):
+        where.append("c.clinic_id=?"); args.append(a.get("clinic", type=int))
+    s = a.get("s", "").strip()
+    if s:
+        where.append("(c.patient_name LIKE ? OR c.claim_no LIKE ? OR c.insured_name LIKE ?)")
+        args += ["%" + s + "%"] * 3
+    w = " AND ".join(where)
+    pg = paginate(q(f"SELECT COUNT(*) n FROM claims c WHERE {w}", args, one=True)["n"], page_arg())
+    rows = q(f"""SELECT c.*, cl.clinic_name, cl.clinic_code,
+                 (SELECT COUNT(*) FROM claim_files f WHERE f.claim_id=c.id AND f.superseded_at IS NULL) n_files,
+                 CAST(julianday('now','+7 hours') - julianday(CASE WHEN c.status='Info Required' THEN c.decided_at ELSE c.submitted_at END) AS INTEGER) waiting_days
+                 FROM claims c JOIN clinics cl ON cl.id=c.clinic_id WHERE {w}
+                 ORDER BY CASE WHEN c.status='Info Required' THEN c.decided_at ELSE c.submitted_at END ASC LIMIT ? OFFSET ?""",
+               (*args, pg["per_page"], pg["offset"]))
+    return render_template("officer/review_queue.html", rows=rows, pg=pg, args=a,
+                           clinics=q("SELECT id, clinic_name FROM clinics ORDER BY clinic_name"), review_statuses=REVIEW_STATUSES)
+
+
+@bp.route("/claims/<int:claim_id>/review")
+def claim_review(claim_id):
+    c = get_claim_or_404(claim_id)
+    files = q("SELECT * FROM claim_files WHERE claim_id=? ORDER BY superseded_at IS NOT NULL, doc_type, id", (claim_id,))
+    decisions = q("""SELECT d.*, u.username FROM claim_decisions d LEFT JOIN users u ON u.id=d.decided_by
+                     WHERE d.claim_id=? ORDER BY d.id""", (claim_id,))
+    payments = q("""SELECT p.*, u.username FROM payments p LEFT JOIN users u ON u.id=p.recorded_by
+                    WHERE p.claim_id=? ORDER BY p.id""", (claim_id,))
+    info = q("""SELECT d.*, u.username FROM claim_decisions d LEFT JOIN users u ON u.id=d.decided_by
+                 WHERE d.claim_id=? AND d.action='request_info' ORDER BY d.id DESC LIMIT 1""", (claim_id,), one=True)
+    return render_template("officer/review.html", c=c, files=files, decisions=decisions, payments=payments, info=info, today=today())
+
+
+@bp.route("/claims/<int:claim_id>/decision", methods=["POST"])
+def claim_decision(claim_id):
+    get_claim_or_404(claim_id)
+    action = request.form.get("action", "")
+    reason = request.form.get("reason", "").strip()[:1000]
+    err = decide(claim_id, g.user, action, reason)
+    if err:
+        flash_t(err, "err")
+    else:
+        flash_t("decided")
+    return redirect(url_for("officer.claim_review", claim_id=claim_id))
+
+
+@bp.route("/claims/<int:claim_id>/payment", methods=["POST"])
+def claim_payment(claim_id):
+    get_claim_or_404(claim_id)
+    date = request.form.get("payment_date", "").strip() or today()
+    reference = request.form.get("reference", "").strip()[:100]
+    err = None
+    try:
+        amount = parse_amount(request.form.get("amount", ""))
+    except ValueError:
+        err = "invalid_field"
+    if not err and not valid_date(date):
+        err = "invalid_field"
+    if not err:
+        err = record_payment(claim_id, g.user, amount, date, reference)
+    if err:
+        flash_t(err, "err")
+    else:
+        flash_t("payment_recorded_ok")
+    return redirect(url_for("officer.claim_review", claim_id=claim_id))
+
+
+# ------------------------------------------------------------ payments to clinics
+@bp.route("/payments", methods=["GET", "POST"])
+def payment_queue():
+    if request.method == "POST":
+        ids = request.form.getlist("claim_id")
+        date = request.form.get("payment_date", "").strip() or today()
+        reference = request.form.get("reference", "").strip()[:100]
+        if not valid_date(date):
+            flash_t("invalid_field", "err")
+        else:
+            bids, err = pay_batch(g.user, ids, date, reference)
+            if err:
+                flash_t(err, "err")
+            else:
+                flash_t("payments_recorded")
+                return redirect(url_for("officer.slip", batch_id=bids[0]) if len(bids) == 1 else url_for("officer.payment_queue"))
+    a = request.args
+    where, args = ["c.status='Approved'"], []
+    if a.get("clinic", type=int):
+        where.append("c.clinic_id=?"); args.append(a.get("clinic", type=int))
+    s = a.get("s", "").strip()
+    if s:
+        where.append("(c.patient_name LIKE ? OR c.claim_no LIKE ? OR c.insured_name LIKE ?)")
+        args += ["%" + s + "%"] * 3
+    w = " AND ".join(where)
+    pg = paginate(q(f"SELECT COUNT(*) n FROM claims c WHERE {w}", args, one=True)["n"], page_arg())
+    rows = q(f"""SELECT c.*, cl.clinic_name, cl.clinic_code, c.amount_cents - c.paid_cents AS remaining_cents,
+                 CAST(julianday('now','+7 hours') - julianday(c.decided_at) AS INTEGER) waiting_days
+                 FROM claims c JOIN clinics cl ON cl.id=c.clinic_id WHERE {w}
+                 ORDER BY c.decided_at ASC LIMIT ? OFFSET ?""", (*args, pg["per_page"], pg["offset"]))
+    batches = q("""SELECT b.*, cl.clinic_name FROM transmittal_batches b JOIN clinics cl ON cl.id=b.clinic_id
+                   WHERE b.batch_type='payment_settlement' ORDER BY b.id DESC LIMIT 15""")
+    return render_template("officer/payments.html", rows=rows, pg=pg, args=a, batches=batches,
+                           clinics=q("SELECT id, clinic_name FROM clinics ORDER BY clinic_name"), today=today())
+
+
+@bp.route("/batches/<int:batch_id>/slip")
+def slip(batch_id):
+    b = q("SELECT * FROM transmittal_batches WHERE id=?", (batch_id,), one=True)
+    if b is None:
+        abort(404)
+    items = q("""SELECT c.*, bc.amount_cents AS slip_cents FROM batch_claims bc JOIN claims c ON c.id=bc.claim_id
+                 WHERE bc.batch_id=? ORDER BY c.patient_name""", (batch_id,))
+    clinic = q("SELECT * FROM clinics WHERE id=?", (b["clinic_id"],), one=True)
+    return render_template("clinic/slip.html", b=b, items=items, clinic=clinic)
 
 
 @bp.route("/patients/print")
@@ -216,8 +342,8 @@ def patients_csv():
 @bp.route("/notifications")
 def notifications():
     a = request.args
-    where, args = ["1=1"], []
-    if a.get("type"):
+    where, args = ["audience='officer'"], []
+    if a.get("type") in OFFICER_NOTIF_TYPES:
         where.append("n.type=?"); args.append(a["type"])
     if a.get("clinic", type=int):
         where.append("n.clinic_id=?"); args.append(a.get("clinic", type=int))
@@ -228,12 +354,13 @@ def notifications():
     rows = q(f"""SELECT n.*, cl.clinic_name, pr.status AS pr_status FROM notifications n LEFT JOIN clinics cl ON cl.id=n.clinic_id
                  LEFT JOIN password_requests pr ON n.type='password_request' AND pr.id=n.ref_id
                  WHERE {w} ORDER BY n.id DESC LIMIT ? OFFSET ?""", (*args, pg["per_page"], pg["offset"]))
-    return render_template("officer/notifications.html", rows=rows, pg=pg, args=a, clinics=q("SELECT id, clinic_name FROM clinics ORDER BY clinic_name"))
+    return render_template("officer/notifications.html", rows=rows, pg=pg, args=a, clinics=q("SELECT id, clinic_name FROM clinics ORDER BY clinic_name"),
+                           types=OFFICER_NOTIF_TYPES)
 
 
 @bp.route("/notifications/read", methods=["POST"])
 def notifications_read():
-    get_db().execute("UPDATE notifications SET is_read=1 WHERE is_read=0")
+    get_db().execute("UPDATE notifications SET is_read=1 WHERE is_read=0 AND audience='officer'")
     get_db().commit()
     return redirect(url_for("officer.notifications"))
 
