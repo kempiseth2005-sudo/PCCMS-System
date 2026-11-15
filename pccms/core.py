@@ -12,10 +12,16 @@ from flask import abort, current_app, flash, g, redirect, request, session, url_
 from .i18n import tr
 
 TZ = timezone(timedelta(hours=7))  # Cambodia (ICT)
-STATUSES = ("Pending", "Outstanding", "Paid")
+STATUSES = ("Draft", "Submitted", "Under Review", "Info Required", "Approved", "Rejected", "Paid")
+NEEDS_DECISION = ("Submitted", "Under Review")   # officer must approve / reject / request info
+OPEN_STATUSES = ("Draft", "Submitted", "Under Review", "Info Required", "Approved")  # unpaid, not rejected
 CLAIM_TYPES = (
     "Outpatient", "Inpatient", "Medical Health Check Up", "Vaccination",
     "Accidental Medical Expense", "Supplemental Accident Expenses",
+)
+DOC_TYPES = (
+    "Invoice/Receipt", "Lab Result", "Prescription", "Referral Letter",
+    "Discharge Summary", "Medical Report", "Other",
 )
 INSURED_COMPANIES = (
     "World Vision International", "Marie Stopes International Cambodia",

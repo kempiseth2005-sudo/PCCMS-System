@@ -52,10 +52,13 @@ def create_app(test_config=None):
         from flask import g
         unread = 0
         if g.get("user") and g.user["role"] == "claims_officer":
-            unread = core.q("SELECT COUNT(*) n FROM notifications WHERE is_read=0", one=True)["n"]
+            unread = core.q("SELECT COUNT(*) n FROM notifications WHERE audience='officer' AND is_read=0", one=True)["n"]
+        elif g.get("user") and g.user["role"] == "clinic_admin":
+            unread = core.q("SELECT COUNT(*) n FROM notifications WHERE audience='clinic' AND clinic_id=? AND is_read=0",
+                            (g.user["clinic_id"],), one=True)["n"]
         return dict(t=core.t, lang=core.lang(), csrf_token=core.csrf_token, money=core.money, fdate=core.fdate,
                     fdatetime=core.fdatetime, unread_count=unread, STATUSES=core.STATUSES,
-                    CLAIM_TYPES=core.CLAIM_TYPES, INSURED_COMPANIES=core.INSURED_COMPANIES,
+                    CLAIM_TYPES=core.CLAIM_TYPES, DOC_TYPES=core.DOC_TYPES, INSURED_COMPANIES=core.INSURED_COMPANIES,
                     company_name=core.get_setting("company_name", "Insurance Company"))
 
     @app.after_request
