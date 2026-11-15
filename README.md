@@ -9,7 +9,7 @@ The clinic submits documents on a signed transmittal slip; only claims officers 
     export FLASK_APP=run.py
     flask init-db --seed        # creates instance/pccms.sqlite3 with DEMO data (omit --seed for an empty DB; then create an officer, see below)
     python run.py               # http://127.0.0.1:5000
-    pytest                      # 14 end-to-end tests
+    pytest                      # 17 end-to-end tests
 
 Demo logins (DEMO ONLY — change before any real use): `officer / Officer@2026`; clinics `sunrise, riverside, angkor, mekong / Clinic@2026`.
 
