@@ -7,14 +7,19 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
-<div class="authwrap"><div style="width:100%;max-width:410px">
-  <div class="authtop">
-    <div class="seg"><a href="{{ url_for('common.set_lang', code='en', next=request.path) }}" class="{{ 'on' if lang == 'en' }}">English</a><a href="{{ url_for('common.set_lang', code='km', next=request.path) }}" class="{{ 'on' if lang == 'km' }}">ខ្មែរ</a></div>
-    <div class="seg"><button type="button" data-theme-btn="light">{{ t('light') }}</button><button type="button" data-theme-btn="dark">{{ t('dark') }}</button></div>
+<div class="authwrap vh-100">
+  <div class="auth-row">
+    <div class="auth-image col-7">
+      <img src="{{ url_for('static', filename='img/Logo Page PCCMS_V2.png') }}" alt="PCCMS Welcome">
+    </div>
+    <div class="auth-form col-5" style="box-shadow: 1px 1px 5px rgba(66, 66, 66, 0.959);">
+      <div class="auth-form-inner">
+        {% for m in get_flashed_messages() %}<div class="flash {{ m[0] }}">{{ m[1] }}</div>{% endfor %}
+        {% block body %}{% endblock %}
+      </div>
+    </div>
   </div>
-  {% for m in get_flashed_messages() %}<div class="flash {{ m[0] }}">{{ m[1] }}</div>{% endfor %}
-  {% block body %}{% endblock %}
-</div></div>
+</div>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>
