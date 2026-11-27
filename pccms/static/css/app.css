@@ -888,9 +888,9 @@ dialog::backdrop {
 }
 
 .auth-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain
 }
 
 .auth-form {
@@ -906,10 +906,12 @@ dialog::backdrop {
 
 .auth-form-inner {
   width: 100%;
-  max-width: 400px;
-  padding: 20px;
-  height: 50%;
-  /* background: blue; */
+  max-width: 420px;
+  padding: 2.5rem;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 24px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, .08), 0 2px 8px rgba(0, 0, 0, .04);
+  backdrop-filter: blur(10px)
 }
 
 .col-7 {
@@ -929,13 +931,31 @@ dialog::backdrop {
   .auth-image {
     flex: none;
     padding: 1.5rem;
-    min-height: 35vh;
-    max-height: 40vh
+    min-height: 30vh;
+    max-height: 35vh
   }
 
   .auth-form {
     flex: none;
-    padding: 1.5rem
+    padding: 2rem 1.5rem
+  }
+
+  .auth-form-inner {
+    padding: 2rem
+  }
+
+  .authcard .logo {
+    width: 64px;
+    height: 64px
+  }
+
+  .authcard .logo img {
+    width: 40px;
+    height: 40px
+  }
+
+  .authcard h2 {
+    font-size: 1.5rem
   }
 }
 

@@ -10,9 +10,9 @@
 <div class="authwrap vh-100">
   <div class="auth-row">
     <div class="auth-image col-7">
-      <img src="{{ url_for('static', filename='img/Logo Page PCCMS_V2.png') }}" alt="PCCMS Welcome">
+      <img src="{{ url_for('static', filename='img/loginPage_v2.jpg') }}" alt="PCCMS Welcome">
     </div>
-    <div class="auth-form col-5" style="box-shadow: 1px 1px 5px rgba(66, 66, 66, 0.959);">
+    <div class="auth-form col-5">
       <div class="auth-form-inner">
         {% for m in get_flashed_messages() %}<div class="flash {{ m[0] }}">{{ m[1] }}</div>{% endfor %}
         {% block body %}{% endblock %}
